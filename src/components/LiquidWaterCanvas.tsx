@@ -59,12 +59,6 @@ export function LiquidWaterCanvas({ active }: LiquidWaterCanvasProps) {
     let invertedAmount = 0;
     let scrollVelocity = 0;
     let lastScrollY = window.scrollY;
-    let lastMoveRipple = 0;
-    let pointerX = width * 0.5;
-    let pointerY = height * 0.45;
-    let smoothX = pointerX;
-    let smoothY = pointerY;
-    let pointerInside = false;
 
     const ripples: WaterRipple[] = [];
     const drops: MercuryDrop[] = [];
@@ -129,26 +123,8 @@ export function LiquidWaterCanvas({ active }: LiquidWaterCanvasProps) {
       if (drops.length > 48) drops.splice(0, drops.length - 48);
     };
 
-    const onPointerMove = (e: PointerEvent) => {
-      pointerX = e.clientX;
-      pointerY = e.clientY;
-      pointerInside = true;
-
-      const now = performance.now();
-      if (now - lastMoveRipple > 95) {
-        lastMoveRipple = now;
-        spawnRipple(e.clientX, e.clientY, 108, 0.48);
-      }
-    };
-
     const onPointerDown = (e: PointerEvent) => {
-      pointerX = e.clientX;
-      pointerY = e.clientY;
       spawnSplash(e.clientX, e.clientY);
-    };
-
-    const onPointerLeave = () => {
-      pointerInside = false;
     };
 
     const onScroll = () => {
@@ -158,9 +134,7 @@ export function LiquidWaterCanvas({ active }: LiquidWaterCanvasProps) {
     };
 
     window.addEventListener('resize', resize);
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
-    document.addEventListener('pointerleave', onPointerLeave);
     window.addEventListener('scroll', onScroll, { passive: true });
 
     const render = (now: number) => {
@@ -174,9 +148,6 @@ export function LiquidWaterCanvas({ active }: LiquidWaterCanvasProps) {
       const targetInverted =
         contactEl && contactEl.getBoundingClientRect().top <= height * 0.55 ? 1 : 0;
       invertedAmount += (targetInverted - invertedAmount) * 0.08;
-
-      smoothX += (pointerX - smoothX) * 0.1;
-      smoothY += (pointerY - smoothY) * 0.1;
 
       ctx.clearRect(0, 0, width, height);
 
@@ -222,19 +193,7 @@ export function LiquidWaterCanvas({ active }: LiquidWaterCanvasProps) {
       }
       ctx.restore();
 
-      // 3. Soft cursor caustic illumination pool following the pointer
-      if (pointerInside) {
-        const pGrad = ctx.createRadialGradient(smoothX, smoothY, 0, smoothX, smoothY, 170);
-        pGrad.addColorStop(0, `rgba(${baseRgb}, ${(isLight ? 0.09 : 0.11).toFixed(3)})`);
-        pGrad.addColorStop(0.6, `rgba(${baseRgb}, ${(isLight ? 0.025 : 0.03).toFixed(3)})`);
-        pGrad.addColorStop(1, `rgba(${baseRgb}, 0)`);
-        ctx.fillStyle = pGrad;
-        ctx.beginPath();
-        ctx.arc(smoothX, smoothY, 170, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // 4. Ambient rising/drifting silver water micro-droplets
+      // 3. Ambient rising/drifting silver water micro-droplets
       for (const m of mist) {
         m.y += (m.vy + scrollVelocity * 0.45) * dt;
         m.x += (m.vx + Math.sin(time * 0.8 + m.phase) * 9) * dt;
@@ -309,9 +268,7 @@ export function LiquidWaterCanvas({ active }: LiquidWaterCanvasProps) {
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
-      window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('pointerleave', onPointerLeave);
       window.removeEventListener('scroll', onScroll);
     };
   }, [active]);

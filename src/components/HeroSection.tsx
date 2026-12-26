@@ -1,11 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo } from 'react';
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import { PORTFOLIO_CONTENT } from '../content/portfolio';
-import {
-  computeGlyphDisplacement,
-  computeHeroMorphState,
-  type GlyphTransform,
-} from '../utils/portfolioMath';
+import { computeHeroMorphState } from '../utils/portfolioMath';
 import { RollingMetric } from './RollingMetric';
 import { LiquidGlassCard } from './LiquidGlassCard';
 
@@ -22,100 +18,17 @@ export function HeroSection({
   onNavigate,
   onOpenInquiry,
 }: HeroSectionProps) {
-  const nameStageRef = useRef<HTMLDivElement>(null);
-  const glyphRefs = useRef<Array<HTMLSpanElement | null>>([]);
-  const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
-  const [lensPos, setLensPos] = useState<{ x: number; y: number } | null>(null);
-  const targetLensRef = useRef<{ x: number; y: number } | null>(null);
-  const smoothLensRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
-  const [glyphTransforms, setGlyphTransforms] = useState<GlyphTransform[]>([]);
-
   const morph = computeHeroMorphState(heroScrollProgress);
-  const showLens = Boolean(lensPos && !reducedMotion && heroScrollProgress < 0.14);
 
-  const nameTokens = useMemo(() => {
-    const first = Array.from(PORTFOLIO_CONTENT.identity.firstLineName);
-    const second = Array.from(PORTFOLIO_CONTENT.identity.secondLineName);
-    return { first, second };
-  }, []);
-
-  const totalGlyphs = nameTokens.first.length + nameTokens.second.length;
-
-  // Hide lens immediately once user scrolls down
-  useEffect(() => {
-    if (heroScrollProgress >= 0.14 && lensPos !== null) {
-      setPointer(null);
-      setLensPos(null);
-      targetLensRef.current = null;
-    }
-  }, [heroScrollProgress, lensPos]);
-
-  // Smooth spring-damped water-droplet magnifying lens inside the name stage only
-  useEffect(() => {
-    if (reducedMotion) return;
-    let rafId = 0;
-
-    const tick = () => {
-      const target = targetLensRef.current;
-      if (target) {
-        smoothLensRef.current.x += (target.x - smoothLensRef.current.x) * 0.18;
-        smoothLensRef.current.y += (target.y - smoothLensRef.current.y) * 0.18;
-        setLensPos({ x: smoothLensRef.current.x, y: smoothLensRef.current.y });
-      }
-      rafId = requestAnimationFrame(tick);
-    };
-
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [reducedMotion]);
-
-  // Elastic wave/ripple displacement per letter
-  useEffect(() => {
-    if (reducedMotion || !pointer) {
-      setGlyphTransforms([]);
-      return;
-    }
-
-    const next: GlyphTransform[] = [];
-    for (let i = 0; i < totalGlyphs; i++) {
-      const el = glyphRefs.current[i];
-      if (!el) {
-        next.push({ translateX: 0, translateY: 0, skewX: 0, scaleY: 1, scaleX: 1 });
-        continue;
-      }
-      const rect = el.getBoundingClientRect();
-      const d = computeGlyphDisplacement(
-        { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 },
-        pointer,
-        { radius: 240, maxTranslateX: 28, maxTranslateY: 32, maxSkew: 14, maxScaleY: 0.3, reducedMotion: false }
-      );
-      next.push(d);
-    }
-    setGlyphTransforms(next);
-  }, [pointer, reducedMotion, totalGlyphs]);
-
-  const handleStageMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (reducedMotion || heroScrollProgress >= 0.14) return;
-    const rect = nameStageRef.current?.getBoundingClientRect();
-    setPointer({ x: e.clientX, y: e.clientY });
-
-    if (rect) {
-      const local = { x: e.clientX - rect.left, y: e.clientY - rect.top };
-      if (!targetLensRef.current) {
-        smoothLensRef.current = { ...local };
-      }
-      targetLensRef.current = local;
-    }
-  };
-
-  const handleStageLeave = () => {
-    setPointer(null);
-    targetLensRef.current = null;
-    setLensPos(null);
-  };
+  const nameLines = useMemo(
+    () => ({
+      first: PORTFOLIO_CONTENT.identity.firstLineName,
+      second: PORTFOLIO_CONTENT.identity.secondLineName,
+    }),
+    []
+  );
 
   const focusedMetrics = PORTFOLIO_CONTENT.hero.metrics.slice(0, 3);
-  let glyphCursor = 0;
 
   return (
     <section
@@ -139,30 +52,15 @@ export function HeroSection({
           {PORTFOLIO_CONTENT.identity.role}
         </div>
 
-        {/* Giant kinetic ripple typography + confined iOS liquid water droplet lens */}
+        {/* Giant display typography (shrinks on scroll, zero cursor-move lag) */}
         <div
-          ref={nameStageRef}
-          onPointerMove={handleStageMove}
-          onPointerLeave={handleStageLeave}
           data-testid="hero-kinetic-name"
-          data-cursor="MOVE"
           style={{
             opacity: morph.heroNameOpacity,
             transform: `translate3d(0, ${morph.heroNameTranslateY}px, 0) scale(${morph.heroNameScale})`,
           }}
           className="relative w-full select-none py-2 transition-none will-change-transform"
         >
-          {/* Floating iOS magnifying glass water droplet lens (confined strictly to name box) */}
-          {showLens && lensPos && (
-            <div
-              aria-hidden="true"
-              style={{
-                transform: `translate3d(${lensPos.x.toFixed(1)}px, ${lensPos.y.toFixed(1)}px, 0) translate(-50%, -50%)`,
-              }}
-              className="pointer-events-none absolute left-0 top-0 z-20 hidden h-36 w-36 rounded-full bg-white mix-blend-difference shadow-[0_0_40px_rgba(255,255,255,0.35)] lg:block will-change-transform"
-            />
-          )}
-
           <h1
             className="font-display font-black uppercase leading-[0.86] tracking-[-0.045em] text-[#F4F4F2]"
             style={{ fontSize: 'clamp(3.15rem, 12.2vw, 10.6rem)' }}
@@ -170,52 +68,14 @@ export function HeroSection({
             {/* Line 1: SHAYAN ALI */}
             <span className="block overflow-hidden py-[0.04em]">
               <span className="animate-hero-rise inline-block" style={{ animationDelay: '0.12s' }}>
-                {nameTokens.first.map((char, idx) => {
-                  const i = glyphCursor++;
-                  const t = glyphTransforms[i];
-                  return (
-                    <span
-                      key={`f-${idx}`}
-                      ref={(el) => {
-                        glyphRefs.current[i] = el;
-                      }}
-                      style={{
-                        transform: t
-                          ? `translate3d(${t.translateX.toFixed(1)}px, ${t.translateY.toFixed(1)}px, 0) skewX(${t.skewX.toFixed(1)}deg) scale(${t.scaleX.toFixed(3)}, ${t.scaleY.toFixed(3)})`
-                          : 'none',
-                      }}
-                      className="inline-block transition-transform duration-150 ease-out will-change-transform"
-                    >
-                      {char === ' ' ? '\u00A0' : char}
-                    </span>
-                  );
-                })}
+                {nameLines.first}
               </span>
             </span>
 
             {/* Line 2: ZAFAR */}
             <span className="block overflow-hidden py-[0.04em]">
-              <span className="animate-hero-rise inline-block" style={{ animationDelay: '0.24s' }}>
-                {nameTokens.second.map((char, idx) => {
-                  const i = glyphCursor++;
-                  const t = glyphTransforms[i];
-                  return (
-                    <span
-                      key={`s-${idx}`}
-                      ref={(el) => {
-                        glyphRefs.current[i] = el;
-                      }}
-                      style={{
-                        transform: t
-                          ? `translate3d(${t.translateX.toFixed(1)}px, ${t.translateY.toFixed(1)}px, 0) skewX(${t.skewX.toFixed(1)}deg) scale(${t.scaleX.toFixed(3)}, ${t.scaleY.toFixed(3)})`
-                          : 'none',
-                      }}
-                      className="inline-block text-white/95 transition-transform duration-150 ease-out will-change-transform"
-                    >
-                      {char === ' ' ? '\u00A0' : char}
-                    </span>
-                  );
-                })}
+              <span className="animate-hero-rise inline-block text-white/95" style={{ animationDelay: '0.24s' }}>
+                {nameLines.second}
               </span>
             </span>
           </h1>

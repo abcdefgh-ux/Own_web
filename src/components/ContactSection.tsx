@@ -23,11 +23,8 @@ export function ContactSection({
   onNavigate,
 }: ContactSectionProps) {
   const [copied, setCopied] = useState(false);
-  const [orbOffset, setOrbOffset] = useState({ x: 0, y: 0 });
-  const [headlineShift, setHeadlineShift] = useState({ x: 0, skew: 0 });
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const orbRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (reducedMotion || !sectionRef.current || !stageRef.current) return;
@@ -62,27 +59,6 @@ export function ContactSection({
     } catch {
       window.location.href = `mailto:${PORTFOLIO_CONTENT.identity.email}`;
     }
-  };
-
-  const handleHeadlineMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== 'mouse' || reducedMotion) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const normX = (e.clientX - rect.left) / rect.width - 0.5;
-    setHeadlineShift({
-      x: Number((normX * 22).toFixed(1)),
-      skew: Number((normX * -4).toFixed(2)),
-    });
-  };
-
-  const handleOrbMove = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (e.pointerType !== 'mouse' || reducedMotion || !orbRef.current) return;
-    const rect = orbRef.current.getBoundingClientRect();
-    const dx = e.clientX - (rect.left + rect.width / 2);
-    const dy = e.clientY - (rect.top + rect.height / 2);
-    setOrbOffset({
-      x: Number((dx * 0.28).toFixed(1)),
-      y: Number((dy * 0.28).toFixed(1)),
-    });
   };
 
   return (
@@ -154,22 +130,15 @@ export function ContactSection({
         className="relative z-10 mx-auto w-full max-w-[1320px] px-5 pt-12 sm:px-8 lg:px-12 lg:pt-16 will-change-transform"
       >
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center">
-          <div
-            className="lg:col-span-8"
-            onPointerMove={handleHeadlineMove}
-            onPointerLeave={() => setHeadlineShift({ x: 0, skew: 0 })}
-          >
+          <div className="lg:col-span-8">
             <span className="liquid-glass-inverted mb-6 inline-flex items-center rounded-full px-4 py-1.5 text-[11px] font-semibold tracking-[0.05em] uppercase text-[#0A0A0A]/70">
               {PORTFOLIO_CONTENT.contact.eyebrow}
             </span>
 
             <h2
-              className="balance-text font-display font-black uppercase leading-[0.88] tracking-[-0.048em] text-[#0A0A0A] transition-transform duration-500 ease-out will-change-transform"
+              className="balance-text font-display font-black uppercase leading-[0.88] tracking-[-0.048em] text-[#0A0A0A]"
               style={{
                 fontSize: 'clamp(3.2rem, 9.8vw, 8.8rem)',
-                transform: reducedMotion
-                  ? 'none'
-                  : `translate3d(${headlineShift.x}px, 0, 0) skewX(${headlineShift.skew}deg)`,
               }}
             >
               Let&apos;s Talk.
@@ -179,19 +148,11 @@ export function ContactSection({
           {/* Monumental spinning liquid-mercury orb CTA */}
           <div className="flex justify-start lg:col-span-4 lg:justify-end">
             <button
-              ref={orbRef}
               type="button"
               onClick={onOpenInquiry}
-              onPointerMove={handleOrbMove}
-              onPointerLeave={() => setOrbOffset({ x: 0, y: 0 })}
               data-cursor="BRIEF"
               aria-label="Start a project"
-              style={{
-                transform: reducedMotion
-                  ? 'none'
-                  : `translate3d(${orbOffset.x}px, ${orbOffset.y}px, 0)`,
-              }}
-              className="group relative flex h-44 w-44 items-center justify-center rounded-full bg-[#0A0A0A] text-[#F4F4F2] shadow-[0_28px_64px_-16px_rgba(10,10,12,0.45)] transition-transform duration-300 ease-out sm:h-52 sm:w-52 will-change-transform"
+              className="group relative flex h-44 w-44 items-center justify-center rounded-full bg-[#0A0A0A] text-[#F4F4F2] shadow-[0_28px_64px_-16px_rgba(10,10,12,0.45)] sm:h-52 sm:w-52"
             >
               <svg
                 aria-hidden="true"

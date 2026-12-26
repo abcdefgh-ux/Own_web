@@ -5,11 +5,12 @@ interface CustomCursorProps {
 }
 
 export function CustomCursor({ reducedMotion }: CustomCursorProps) {
-  const ringRef = useRef<HTMLDivElement>(null);
-  const dotRef = useRef<HTMLDivElement>(null);
+  const cursorRef = useRef<HTMLDivElement>(null);
+  const posRef = useRef({ x: -100, y: -100 });
   const [enabled, setEnabled] = useState(false);
   const [visible, setVisible] = useState(false);
-  const [label, setLabel] = useState('');
+  const [interactive, setInteractive] = useState(false);
+  const [pressed, setPressed] = useState(false);
   const [inverted, setInverted] = useState(false);
 
   useEffect(() => {
@@ -37,61 +38,52 @@ export function CustomCursor({ reducedMotion }: CustomCursorProps) {
   useEffect(() => {
     if (!enabled) return;
 
-    const target = { x: -100, y: -100 };
-    const current = { x: -100, y: -100 };
-    let rafId = 0;
+    const updateStateFromElement = (el: HTMLElement | null) => {
+      const isInteractive = Boolean(
+        el?.closest('a, button, [role="button"], input, textarea, [data-cursor]')
+      );
+      setInteractive((prev) => (prev === isInteractive ? prev : isInteractive));
+      const isOverInverted = Boolean(el?.closest('.surface-inverted'));
+      setInverted((prev) => (prev === isOverInverted ? prev : isOverInverted));
+    };
 
     const onMove = (event: PointerEvent) => {
       if (event.pointerType !== 'mouse') return;
-      target.x = event.clientX;
-      target.y = event.clientY;
+      posRef.current.x = event.clientX;
+      posRef.current.y = event.clientY;
+      if (cursorRef.current) {
+        cursorRef.current.style.transform = `translate3d(${event.clientX}px, ${event.clientY}px, 0)`;
+      }
       setVisible(true);
-
-      const el = event.target as HTMLElement | null;
-      const cursorTarget = el?.closest('[data-cursor]') as HTMLElement | null;
-      const nextLabel = cursorTarget?.dataset.cursor ?? '';
-      setLabel((prev) => (prev === nextLabel ? prev : nextLabel));
-
-      const isOverInverted = Boolean(el?.closest('.surface-inverted'));
-      setInverted((prev) => (prev === isOverInverted ? prev : isOverInverted));
+      updateStateFromElement(event.target as HTMLElement | null);
     };
 
+    const onDown = (event: PointerEvent) => {
+      if (event.pointerType === 'mouse') setPressed(true);
+    };
+
+    const onUp = () => setPressed(false);
     const onLeave = () => {
       setVisible(false);
-      setLabel('');
+      setPressed(false);
     };
 
     const onScroll = () => {
-      if (target.x < 0 || target.y < 0) return;
-      const el = document.elementFromPoint(target.x, target.y) as HTMLElement | null;
-      const cursorTarget = el?.closest('[data-cursor]') as HTMLElement | null;
-      const nextLabel = cursorTarget?.dataset.cursor ?? '';
-      setLabel((prev) => (prev === nextLabel ? prev : nextLabel));
-      const isOverInverted = Boolean(el?.closest('.surface-inverted'));
-      setInverted((prev) => (prev === isOverInverted ? prev : isOverInverted));
-    };
-
-    const render = () => {
-      current.x += (target.x - current.x) * 0.18;
-      current.y += (target.y - current.y) * 0.18;
-
-      if (ringRef.current) {
-        ringRef.current.style.transform = `translate3d(${current.x}px, ${current.y}px, 0) translate(-50%, -50%)`;
-      }
-      if (dotRef.current) {
-        dotRef.current.style.transform = `translate3d(${target.x}px, ${target.y}px, 0) translate(-50%, -50%)`;
-      }
-      rafId = requestAnimationFrame(render);
+      if (posRef.current.x < 0 || posRef.current.y < 0) return;
+      const el = document.elementFromPoint(posRef.current.x, posRef.current.y) as HTMLElement | null;
+      updateStateFromElement(el);
     };
 
     window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('pointerdown', onDown, { passive: true });
+    window.addEventListener('pointerup', onUp, { passive: true });
     window.addEventListener('scroll', onScroll, { passive: true });
     document.addEventListener('pointerleave', onLeave);
-    rafId = requestAnimationFrame(render);
 
     return () => {
-      cancelAnimationFrame(rafId);
       window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointerup', onUp);
       window.removeEventListener('scroll', onScroll);
       document.removeEventListener('pointerleave', onLeave);
     };
@@ -99,37 +91,38 @@ export function CustomCursor({ reducedMotion }: CustomCursorProps) {
 
   if (!enabled) return null;
 
-  const isActive = Boolean(label);
-  const ringBg = inverted
-    ? isActive
-      ? 'bg-[#0A0A0A] text-[#F4F4F2] border-[#0A0A0A] shadow-lg'
-      : 'bg-[#0A0A0A]/8 border-[#0A0A0A]/45 backdrop-blur-sm'
-    : isActive
-      ? 'bg-white/95 text-[#050506] border-white shadow-[0_0_24px_rgba(255,255,255,0.3)]'
-      : 'bg-white/8 border-white/40 backdrop-blur-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]';
-
-  const dotColor = inverted ? 'bg-[#0A0A0A]' : 'bg-[#F5F5F3]';
+  const fill = inverted ? '#050506' : '#FFFFFF';
+  const stroke = inverted ? '#FFFFFF' : '#050506';
+  const scale = pressed ? 0.86 : interactive ? 1.12 : 1;
 
   return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[70] hidden lg:block">
-      <div
-        ref={ringRef}
-        className={`fixed left-0 top-0 flex items-center justify-center rounded-full border transition-[width,height,opacity,background-color,border-color] duration-200 ease-out will-change-transform ${ringBg} ${
-          visible ? 'opacity-100' : 'opacity-0'
-        } ${isActive ? 'h-16 w-16' : 'h-8 w-8'}`}
+    <div
+      ref={cursorRef}
+      aria-hidden="true"
+      className={`pointer-events-none fixed left-0 top-0 z-[95] hidden will-change-transform lg:block ${
+        visible ? 'opacity-100' : 'opacity-0'
+      }`}
+      style={{ transform: 'translate3d(-100px, -100px, 0)' }}
+    >
+      <svg
+        width="20"
+        height="22"
+        viewBox="0 0 20 22"
+        fill="none"
+        style={{
+          transform: `translate(-2px, -2px) scale(${scale})`,
+          transformOrigin: '2px 2px',
+        }}
+        className="block transition-transform duration-75 ease-out drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]"
       >
-        {label && (
-          <span className="font-display text-[10px] font-bold tracking-[0.14em] uppercase">
-            {label}
-          </span>
-        )}
-      </div>
-      <div
-        ref={dotRef}
-        className={`fixed left-0 top-0 h-1.5 w-1.5 rounded-full transition-opacity duration-150 will-change-transform ${dotColor} ${
-          visible && !isActive ? 'opacity-100' : 'opacity-0'
-        }`}
-      />
+        <path
+          d="M2.5 2L17.5 11.2L10.3 12.6L7.4 19.5L2.5 2Z"
+          fill={fill}
+          stroke={stroke}
+          strokeWidth="1.25"
+          strokeLinejoin="miter"
+        />
+      </svg>
     </div>
   );
 }
