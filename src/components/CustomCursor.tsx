@@ -61,6 +61,16 @@ export function CustomCursor({ reducedMotion }: CustomCursorProps) {
       setLabel('');
     };
 
+    const onScroll = () => {
+      if (target.x < 0 || target.y < 0) return;
+      const el = document.elementFromPoint(target.x, target.y) as HTMLElement | null;
+      const cursorTarget = el?.closest('[data-cursor]') as HTMLElement | null;
+      const nextLabel = cursorTarget?.dataset.cursor ?? '';
+      setLabel((prev) => (prev === nextLabel ? prev : nextLabel));
+      const isOverInverted = Boolean(el?.closest('.surface-inverted'));
+      setInverted((prev) => (prev === isOverInverted ? prev : isOverInverted));
+    };
+
     const render = () => {
       current.x += (target.x - current.x) * 0.18;
       current.y += (target.y - current.y) * 0.18;
@@ -75,12 +85,14 @@ export function CustomCursor({ reducedMotion }: CustomCursorProps) {
     };
 
     window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
     document.addEventListener('pointerleave', onLeave);
     rafId = requestAnimationFrame(render);
 
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('scroll', onScroll);
       document.removeEventListener('pointerleave', onLeave);
     };
   }, [enabled]);
@@ -90,11 +102,11 @@ export function CustomCursor({ reducedMotion }: CustomCursorProps) {
   const isActive = Boolean(label);
   const ringBg = inverted
     ? isActive
-      ? 'bg-[#0A0A0A] text-[#F5F5F3] border-[#0A0A0A]'
-      : 'bg-transparent border-[#0A0A0A]/60'
+      ? 'bg-[#0A0A0A] text-[#F4F4F2] border-[#0A0A0A] shadow-lg'
+      : 'bg-[#0A0A0A]/8 border-[#0A0A0A]/45 backdrop-blur-sm'
     : isActive
-      ? 'bg-[#F5F5F3] text-[#0A0A0A] border-[#F5F5F3]'
-      : 'bg-transparent border-[#F5F5F3]/55';
+      ? 'bg-white/95 text-[#050506] border-white shadow-[0_0_24px_rgba(255,255,255,0.3)]'
+      : 'bg-white/8 border-white/40 backdrop-blur-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]';
 
   const dotColor = inverted ? 'bg-[#0A0A0A]' : 'bg-[#F5F5F3]';
 

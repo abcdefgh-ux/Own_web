@@ -3,6 +3,8 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { PORTFOLIO_CONTENT } from '../content/portfolio';
 import { splitIntoWordTokens } from '../utils/portfolioMath';
+import { LiquidGlassCard } from './LiquidGlassCard';
+import { VelocityMarquee } from './VelocityMarquee';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -10,10 +12,18 @@ interface AboutSectionProps {
   reducedMotion: boolean;
 }
 
+const FOCUS_TICKER = [
+  'PREDICTIVE MEDIA',
+  'ATTRIBUTION',
+  'AI SYSTEMS',
+  'CONVERSION',
+  'RETENTION',
+];
+
 export function AboutSection({ reducedMotion }: AboutSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const manifestoRef = useRef<HTMLParagraphElement>(null);
-  const portraitCurtainRef = useRef<HTMLDivElement>(null);
+  const portraitImgRef = useRef<HTMLImageElement>(null);
   const [portraitFailed, setPortraitFailed] = useState(false);
 
   const words = splitIntoWordTokens(PORTFOLIO_CONTENT.about.manifesto);
@@ -26,34 +36,36 @@ export function AboutSection({ reducedMotion }: AboutSectionProps) {
       if (wordSpans && wordSpans.length > 0) {
         gsap.fromTo(
           wordSpans,
-          { opacity: 0.16 },
+          { opacity: 0.14, y: 14, filter: 'blur(6px)' },
           {
             opacity: 1,
-            stagger: 0.08,
-            ease: 'none',
+            y: 0,
+            filter: 'blur(0px)',
+            stagger: 0.06,
+            ease: 'power2.out',
             scrollTrigger: {
               trigger: manifestoRef.current,
-              start: 'top 80%',
-              end: 'bottom 42%',
-              scrub: 0.5,
+              start: 'top 84%',
+              end: 'bottom 45%',
+              scrub: 0.6,
             },
           }
         );
       }
 
-      if (portraitCurtainRef.current) {
+      if (portraitImgRef.current) {
         gsap.fromTo(
-          portraitCurtainRef.current,
-          { scaleY: 1 },
+          portraitImgRef.current,
+          { scale: 1.14, yPercent: -5 },
           {
-            scaleY: 0,
-            duration: 0.95,
-            ease: 'power3.out',
-            transformOrigin: 'top center',
+            scale: 1.0,
+            yPercent: 5,
+            ease: 'none',
             scrollTrigger: {
-              trigger: portraitCurtainRef.current.parentElement,
-              start: 'top 80%',
-              once: true,
+              trigger: portraitImgRef.current.parentElement,
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: 0.5,
             },
           }
         );
@@ -67,116 +79,82 @@ export function AboutSection({ reducedMotion }: AboutSectionProps) {
     <section
       id="about"
       ref={sectionRef}
-      className="relative border-b border-[#F5F5F3]/14 bg-[#0A0A0A] py-24 lg:py-32"
+      className="relative py-24 lg:py-32"
     >
-      <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12">
-        <div className="flex flex-col gap-3 border-b border-[#F5F5F3]/14 pb-6 sm:flex-row sm:items-end sm:justify-between">
-          <p className="text-[12px] font-semibold tracking-[0.06em] text-[#A3A3A0]">
-            {PORTFOLIO_CONTENT.about.eyebrow}
-          </p>
-          <p className="text-[13px] text-[#A3A3A0]">{PORTFOLIO_CONTENT.about.heading}</p>
-        </div>
+      <div className="mx-auto w-full max-w-[1320px] px-5 sm:px-8 lg:px-12 pb-20 lg:pb-28">
+        <LiquidGlassCard
+          tiltMaxDeg={2.5}
+          reducedMotion={reducedMotion}
+          className="rounded-[36px] p-7 sm:p-12 lg:p-16"
+        >
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center lg:gap-14">
+            {/* Word-by-word liquid blur-to-sharp manifesto */}
+            <div className="lg:col-span-8">
+              <span className="liquid-glass-pill mb-7 inline-flex items-center rounded-full px-4 py-1.5 text-[11px] font-semibold tracking-[0.06em] uppercase text-white/75">
+                {PORTFOLIO_CONTENT.about.eyebrow}
+              </span>
 
-        {/* Main About split: Word-by-word manifesto + Editorial Portrait */}
-        <div className="mt-12 grid grid-cols-1 gap-12 lg:mt-16 lg:grid-cols-12 lg:items-start lg:gap-14">
-          <div className="lg:col-span-8">
-            <p
-              ref={manifestoRef}
-              data-testid="about-manifesto"
-              className="font-display text-[clamp(1.65rem,3.3vw,3rem)] font-bold leading-[1.2] tracking-[-0.028em] text-[#F5F5F3]"
-            >
-              {words.map((word, idx) => (
-                <span
-                  key={`${word}-${idx}`}
-                  className="about-word mr-[0.26em] inline-block will-change-[opacity]"
-                  style={{ opacity: reducedMotion ? 1 : 0.16 }}
-                >
-                  {word}
-                </span>
-              ))}
-            </p>
+              <p
+                ref={manifestoRef}
+                data-testid="about-manifesto"
+                className="font-display text-[clamp(1.6rem,3.1vw,2.75rem)] font-bold leading-[1.22] tracking-[-0.03em] text-white"
+              >
+                {words.map((word, idx) => (
+                  <span
+                    key={`${word}-${idx}`}
+                    className="about-word mr-[0.26em] inline-block will-change-[transform,opacity,filter]"
+                    style={{
+                      opacity: reducedMotion ? 1 : 0.14,
+                      filter: reducedMotion ? 'none' : 'blur(6px)',
+                      transform: reducedMotion ? 'none' : 'translate3d(0, 14px, 0)',
+                    }}
+                  >
+                    {word}
+                  </span>
+                ))}
+              </p>
+            </div>
 
-            {/* Principles ledger */}
-            <div className="mt-14 grid grid-cols-1 gap-8 border-t border-[#F5F5F3]/14 pt-8 md:grid-cols-3">
-              {PORTFOLIO_CONTENT.about.principles.map((principle, idx) => (
-                <div key={principle.title} className="space-y-2.5">
-                  <p className="font-display text-xs font-bold text-[#8E8E8A] tabular-nums">
-                    0{idx + 1}
-                  </p>
-                  <h3 className="font-display text-lg font-bold tracking-[-0.02em] text-[#F5F5F3]">
-                    {principle.title}
-                  </h3>
-                  <p className="text-[14px] leading-[1.65] text-[#A3A3A0]">
-                    {principle.body}
-                  </p>
+            {/* Breathing liquid-glass monochrome portrait */}
+            <div className="lg:col-span-4">
+              <div className={reducedMotion ? '' : 'anim-buoyant-2'}>
+                <div className="liquid-glass relative aspect-[4/5] w-full overflow-hidden rounded-[28px] p-2">
+                  <div className="relative h-full w-full overflow-hidden rounded-[22px] bg-[#0B0B0D]">
+                    {portraitFailed ? (
+                      <div className="flex h-full w-full items-center justify-center font-display text-5xl font-black text-white/20">
+                        {PORTFOLIO_CONTENT.identity.monogram}
+                      </div>
+                    ) : (
+                      <img
+                        ref={portraitImgRef}
+                        src={PORTFOLIO_CONTENT.about.portrait}
+                        alt={PORTFOLIO_CONTENT.about.portraitAlt}
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        onError={() => setPortraitFailed(true)}
+                        className="h-full w-full object-cover object-top grayscale contrast-[1.1] will-change-transform"
+                      />
+                    )}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050506]/45 via-transparent to-transparent"
+                    />
+                  </div>
                 </div>
-              ))}
+              </div>
             </div>
           </div>
-
-          <div className="lg:col-span-4">
-            <figure>
-              <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#141414]">
-                {portraitFailed ? (
-                  <div className="flex h-full w-full flex-col items-center justify-center bg-[#141414] p-8 text-center">
-                    <span className="font-display text-5xl font-black text-[#2F2F2F]">
-                      {PORTFOLIO_CONTENT.identity.monogram}
-                    </span>
-                    <span className="mt-3 text-xs text-[#A3A3A0]">
-                      {PORTFOLIO_CONTENT.identity.fullName}
-                    </span>
-                  </div>
-                ) : (
-                  <img
-                    src={PORTFOLIO_CONTENT.about.portrait}
-                    alt={PORTFOLIO_CONTENT.about.portraitAlt}
-                    loading="lazy"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    onError={() => setPortraitFailed(true)}
-                    className="h-full w-full object-cover object-top grayscale contrast-[1.06]"
-                  />
-                )}
-                {!reducedMotion && (
-                  <div
-                    ref={portraitCurtainRef}
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-[#141414] will-change-transform"
-                  />
-                )}
-              </div>
-              <figcaption className="mt-3 text-[12px] text-[#8E8E8A]">
-                {PORTFOLIO_CONTENT.about.portraitCaption}
-              </figcaption>
-            </figure>
-          </div>
-        </div>
-
-        {/* Experience ledger */}
-        <div className="mt-16 border-t border-[#F5F5F3]/14 pt-10 lg:mt-20">
-          <h3 className="text-[12px] font-semibold tracking-[0.06em] text-[#A3A3A0]">
-            Experience
-          </h3>
-          <div className="mt-4 divide-y divide-[#F5F5F3]/12 border-b border-[#F5F5F3]/12">
-            {PORTFOLIO_CONTENT.about.experience.map((item) => (
-              <div
-                key={item.period}
-                className="grid grid-cols-1 gap-2 py-5 md:grid-cols-12 md:items-baseline md:gap-6"
-              >
-                <p className="text-[13px] text-[#8E8E8A] tabular-nums md:col-span-3">
-                  {item.period}
-                </p>
-                <p className="font-display text-lg font-bold tracking-[-0.02em] text-[#F5F5F3] md:col-span-4">
-                  {item.role}
-                </p>
-                <p className="text-[14px] text-[#A3A3A0] md:col-span-5 md:text-right">
-                  {item.focus}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
+        </LiquidGlassCard>
       </div>
+
+      {/* Seamless translucent kinetic water-glass marquee */}
+      <VelocityMarquee
+        items={FOCUS_TICKER}
+        variant="default"
+        direction="left"
+        reducedMotion={reducedMotion}
+      />
     </section>
   );
 }

@@ -11,6 +11,12 @@ interface WinterAtmosphereProps {
   active: boolean;
 }
 
+interface TrailNode {
+  x: number;
+  y: number;
+  life: number;
+}
+
 interface BurstParticle {
   x: number;
   y: number;
@@ -22,12 +28,21 @@ interface BurstParticle {
 }
 
 interface CrackBurst {
+  x: number;
+  y: number;
   segments: CrackSegment[];
   life: number;
   maxLife: number;
   inverted: boolean;
 }
 
+/**
+ * Interactive Awwwards Canvas Stage:
+ * - Layered falling snow with scroll-wind parallax & cursor breeze
+ * - Fluid velocity-reactive monochrome cursor ribbon trail
+ * - Click/tap expanding shockwave ring + jagged frost cracks + sparkle bursts
+ * - Automatic graphite-ink inversion across the stark white Contact finale
+ */
 export function WinterAtmosphere({ active }: WinterAtmosphereProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -41,7 +56,7 @@ export function WinterAtmosphere({ active }: WinterAtmosphereProps) {
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
     const resize = () => {
       width = window.innerWidth;
@@ -55,8 +70,9 @@ export function WinterAtmosphere({ active }: WinterAtmosphereProps) {
     };
     resize();
 
-    const flakeCount = width < 640 ? 36 : width < 1024 ? 56 : 76;
+    const flakeCount = width < 640 ? 38 : width < 1024 ? 58 : 80;
     let flakes: Snowflake[] = createSnowflakes(flakeCount, width, height, 2026);
+    const trail: TrailNode[] = [];
     const bursts: BurstParticle[] = [];
     const cracks: CrackBurst[] = [];
 
@@ -73,27 +89,29 @@ export function WinterAtmosphere({ active }: WinterAtmosphereProps) {
       return contact.getBoundingClientRect().top;
     };
 
-    const spawnFrostBurst = (clientX: number, clientY: number) => {
+    const spawnFrostShockwave = (clientX: number, clientY: number) => {
       const overInverted = clientY >= getContactTop();
-      crackSeed += 17;
+      crackSeed += 19;
       cracks.push({
-        segments: computeCrackSegments(clientX, clientY, crackSeed, 5, 58),
+        x: clientX,
+        y: clientY,
+        segments: computeCrackSegments(clientX, clientY, crackSeed, 6, 74),
         life: 0,
-        maxLife: 1.35,
+        maxLife: 1.45,
         inverted: overInverted,
       });
 
-      for (let i = 0; i < 12; i++) {
-        const angle = (Math.PI * 2 * i) / 12 + (Math.random() - 0.5) * 0.4;
-        const speed = 28 + Math.random() * 68;
+      for (let i = 0; i < 16; i++) {
+        const angle = (Math.PI * 2 * i) / 16 + (Math.random() - 0.5) * 0.35;
+        const speed = 38 + Math.random() * 92;
         bursts.push({
           x: clientX,
           y: clientY,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 12,
-          radius: 1 + Math.random() * 2,
+          vy: Math.sin(angle) * speed - 14,
+          radius: 1 + Math.random() * 2.2,
           life: 0,
-          maxLife: 0.75 + Math.random() * 0.45,
+          maxLife: 0.72 + Math.random() * 0.5,
         });
       }
     };
@@ -101,6 +119,8 @@ export function WinterAtmosphere({ active }: WinterAtmosphereProps) {
     const onPointerMove = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
       pointer = { x: e.clientX, y: e.clientY };
+      trail.push({ x: e.clientX, y: e.clientY, life: 1 });
+      if (trail.length > 26) trail.shift();
     };
 
     const onPointerLeave = () => {
@@ -109,16 +129,15 @@ export function WinterAtmosphere({ active }: WinterAtmosphereProps) {
 
     const onPointerDown = (e: PointerEvent) => {
       const target = e.target as HTMLElement | null;
-      // Avoid interfering with modal dialogs or text inputs
       if (target?.closest('[role="dialog"], input, textarea')) return;
-      spawnFrostBurst(e.clientX, e.clientY);
+      spawnFrostShockwave(e.clientX, e.clientY);
     };
 
     const onScroll = () => {
       const nextY = window.scrollY;
       const delta = nextY - lastScrollY;
       lastScrollY = nextY;
-      scrollVelocityY = Math.max(-240, Math.min(240, -delta * 4.5));
+      scrollVelocityY = Math.max(-280, Math.min(280, -delta * 5.2));
     };
 
     window.addEventListener('resize', resize);
@@ -131,15 +150,13 @@ export function WinterAtmosphere({ active }: WinterAtmosphereProps) {
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
-      // Gentle breathing wind wave
-      const windX = Math.sin(now * 0.00028) * 14 + Math.cos(now * 0.00013) * 6;
-      scrollVelocityY *= Math.pow(0.06, dt);
+      const windX = Math.sin(now * 0.0003) * 16 + Math.cos(now * 0.00014) * 7;
+      scrollVelocityY *= Math.pow(0.05, dt);
 
       ctx.clearRect(0, 0, width, height);
-
       const contactTop = getContactTop();
 
-      // Draw layered falling snow (switches cleanly to soft graphite over white Contact section)
+      // 1. Layered snowfall
       for (let i = 0; i < flakes.length; i++) {
         const next = stepSnowflake(
           flakes[i],
@@ -155,27 +172,49 @@ export function WinterAtmosphere({ active }: WinterAtmosphereProps) {
         const isInverted = next.y >= contactTop;
         ctx.beginPath();
         ctx.arc(next.x, next.y, next.radius, 0, Math.PI * 2);
-        if (isInverted) {
-          ctx.fillStyle = `rgba(28, 28, 26, ${(next.opacity * 0.55).toFixed(3)})`;
-        } else {
-          ctx.fillStyle = `rgba(245, 245, 243, ${next.opacity.toFixed(3)})`;
-        }
+        ctx.fillStyle = isInverted
+          ? `rgba(20, 20, 18, ${(next.opacity * 0.52).toFixed(3)})`
+          : `rgba(245, 245, 243, ${next.opacity.toFixed(3)})`;
         ctx.fill();
 
-        // Subtle crisp diamond glint on nearest snowflakes
-        if (next.layer === 2 && next.radius > 3.1 && !isInverted) {
-          ctx.strokeStyle = `rgba(255, 255, 255, ${(next.opacity * 0.55).toFixed(3)})`;
+        if (next.layer === 2 && next.radius > 3.0 && !isInverted) {
+          ctx.strokeStyle = `rgba(255, 255, 255, ${(next.opacity * 0.6).toFixed(3)})`;
           ctx.lineWidth = 0.7;
           ctx.beginPath();
-          ctx.moveTo(next.x - next.radius * 1.45, next.y);
-          ctx.lineTo(next.x + next.radius * 1.45, next.y);
-          ctx.moveTo(next.x, next.y - next.radius * 1.45);
-          ctx.lineTo(next.x, next.y + next.radius * 1.45);
+          ctx.moveTo(next.x - next.radius * 1.5, next.y);
+          ctx.lineTo(next.x + next.radius * 1.5, next.y);
+          ctx.moveTo(next.x, next.y - next.radius * 1.5);
+          ctx.lineTo(next.x, next.y + next.radius * 1.5);
           ctx.stroke();
         }
       }
 
-      // Draw interactive click/tap ice-crack bursts
+      // 2. Fluid monochrome velocity cursor ribbon trail
+      for (let i = trail.length - 1; i >= 0; i--) {
+        trail[i].life -= dt * 2.6;
+        if (trail[i].life <= 0) trail.splice(i, 1);
+      }
+
+      if (trail.length > 2) {
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (let i = 1; i < trail.length; i++) {
+          const prev = trail[i - 1];
+          const curr = trail[i];
+          const t = i / trail.length;
+          const isInverted = curr.y >= contactTop;
+          ctx.beginPath();
+          ctx.moveTo(prev.x, prev.y);
+          ctx.lineTo(curr.x, curr.y);
+          ctx.lineWidth = Math.max(0.5, t * 2.2 * curr.life);
+          ctx.strokeStyle = isInverted
+            ? `rgba(10, 10, 10, ${(t * curr.life * 0.24).toFixed(3)})`
+            : `rgba(245, 245, 243, ${(t * curr.life * 0.32).toFixed(3)})`;
+          ctx.stroke();
+        }
+      }
+
+      // 3. Expanding click shockwave ring + crystalline fractures
       for (let i = cracks.length - 1; i >= 0; i--) {
         const crack = cracks[i];
         crack.life += dt;
@@ -184,9 +223,20 @@ export function WinterAtmosphere({ active }: WinterAtmosphereProps) {
           continue;
         }
         const progress = crack.life / crack.maxLife;
-        const alpha = progress < 0.14 ? progress / 0.14 : 1 - (progress - 0.14) / 0.86;
-        const growFactor = Math.min(1, progress / 0.18);
+        const alpha = progress < 0.12 ? progress / 0.12 : 1 - (progress - 0.12) / 0.88;
+        const growFactor = Math.min(1, progress / 0.16);
 
+        // Shockwave ring
+        const ringRadius = 10 + progress * 92;
+        ctx.beginPath();
+        ctx.arc(crack.x, crack.y, ringRadius, 0, Math.PI * 2);
+        ctx.lineWidth = Math.max(0.5, (1 - progress) * 1.4);
+        ctx.strokeStyle = crack.inverted
+          ? `rgba(10, 10, 10, ${(alpha * 0.28).toFixed(3)})`
+          : `rgba(245, 245, 243, ${(alpha * 0.34).toFixed(3)})`;
+        ctx.stroke();
+
+        // Radiating ice cracks
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         for (const seg of crack.segments) {
@@ -200,15 +250,15 @@ export function WinterAtmosphere({ active }: WinterAtmosphereProps) {
               origin.y + (pt.y - origin.y) * growFactor
             );
           }
-          ctx.lineWidth = seg.opacity > 0.5 ? 1.1 : 0.65;
+          ctx.lineWidth = seg.opacity > 0.5 ? 1.15 : 0.65;
           ctx.strokeStyle = crack.inverted
             ? `rgba(10, 10, 10, ${(alpha * seg.opacity * 0.45).toFixed(3)})`
-            : `rgba(245, 245, 243, ${(alpha * seg.opacity * 0.72).toFixed(3)})`;
+            : `rgba(245, 245, 243, ${(alpha * seg.opacity * 0.78).toFixed(3)})`;
           ctx.stroke();
         }
       }
 
-      // Draw frost sparkle burst particles
+      // 4. Burst sparkles
       for (let i = bursts.length - 1; i >= 0; i--) {
         const p = bursts[i];
         p.life += dt;
@@ -218,15 +268,15 @@ export function WinterAtmosphere({ active }: WinterAtmosphereProps) {
         }
         p.x += p.vx * dt;
         p.y += p.vy * dt;
-        p.vy += 42 * dt; // subtle gravity
+        p.vy += 46 * dt;
         p.vx *= 0.96;
 
-        const alpha = (1 - p.life / p.maxLife) * 0.85;
+        const alpha = (1 - p.life / p.maxLife) * 0.9;
         const isInverted = p.y >= contactTop;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
         ctx.fillStyle = isInverted
-          ? `rgba(20, 20, 18, ${(alpha * 0.6).toFixed(3)})`
+          ? `rgba(20, 20, 18, ${(alpha * 0.62).toFixed(3)})`
           : `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
         ctx.fill();
       }

@@ -24,9 +24,7 @@ export function InquiryModal({ open, initialMessage = '', onClose }: InquiryModa
 
   useEffect(() => {
     if (!open) return;
-    if (initialMessage) {
-      setMessage(initialMessage);
-    }
+    if (initialMessage) setMessage(initialMessage);
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -41,7 +39,7 @@ export function InquiryModal({ open, initialMessage = '', onClose }: InquiryModa
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [open, onClose]);
+  }, [open, onClose, initialMessage]);
 
   if (!open) return null;
 
@@ -49,10 +47,7 @@ export function InquiryModal({ open, initialMessage = '', onClose }: InquiryModa
     event.preventDefault();
     const validation = validateInquiryForm({ name, email, company, message });
     setErrors(validation);
-
-    if (Object.keys(validation).length > 0) {
-      return;
-    }
+    if (Object.keys(validation).length > 0) return;
 
     const link = buildMailtoLink(PORTFOLIO_CONTENT.identity.email, {
       name,
@@ -69,39 +64,30 @@ export function InquiryModal({ open, initialMessage = '', onClose }: InquiryModa
     onClose();
   };
 
+  const fieldClasses =
+    'mt-2 h-12 w-full rounded-[16px] border border-white/15 bg-white/[0.06] px-4 text-[14px] text-white placeholder:text-white/35 focus:border-white/55 focus:bg-white/[0.09] focus:outline-none transition-colors';
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="inquiry-modal-title"
-      className="fixed inset-0 z-[85] flex items-center justify-center bg-[#050505]/88 p-4 sm:p-6"
+      className="fixed inset-0 z-[85] flex items-center justify-center bg-black/72 p-4 backdrop-blur-xl sm:p-6"
       onClick={(e) => {
         if (e.target === e.currentTarget) resetAndClose();
       }}
     >
-      <div className="relative w-full max-w-[580px] overflow-hidden border border-[#F5F5F3]/24 bg-[#0A0A0A]/96 p-6 backdrop-blur-md sm:p-10">
-        {/* Subtle frost corner crack filaments */}
-        <svg
-          viewBox="0 0 200 120"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-          className="pointer-events-none absolute right-0 top-0 h-20 w-36 opacity-35"
-        >
-          <path
-            d="M200,0 L166,24 L152,20 L132,48 M166,24 L178,52 M200,28 L174,34"
-            stroke="#F5F5F3"
-            strokeWidth="0.9"
-            fill="none"
-          />
-        </svg>
-        <div className="flex items-start justify-between gap-4 border-b border-[#F5F5F3]/14 pb-5">
+      <div className="liquid-glass-strong relative w-full max-w-[540px] rounded-[32px] p-6 sm:p-9">
+        <div className="flex items-start justify-between gap-4 border-b border-white/12 pb-5">
           <div>
-            <p className="text-[12px] font-medium text-[#A3A3A0]">Project Brief</p>
+            <p className="text-[11px] font-semibold tracking-[0.06em] uppercase text-white/55">
+              Project Brief
+            </p>
             <h2
               id="inquiry-modal-title"
-              className="mt-1 font-display text-2xl font-extrabold tracking-[-0.03em] text-[#F5F5F3]"
+              className="mt-1 font-display text-2xl font-black tracking-[-0.03em] text-white"
             >
-              Start a conversation
+              Let&apos;s Talk
             </h2>
           </div>
           <button
@@ -109,7 +95,7 @@ export function InquiryModal({ open, initialMessage = '', onClose }: InquiryModa
             onClick={resetAndClose}
             aria-label="Close inquiry form"
             data-cursor="CLOSE"
-            className="inline-flex h-10 w-10 items-center justify-center border border-[#F5F5F3]/25 text-[#F5F5F3] hover:bg-[#F5F5F3] hover:text-[#0A0A0A] transition-colors"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white hover:text-[#050506]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -117,44 +103,38 @@ export function InquiryModal({ open, initialMessage = '', onClose }: InquiryModa
 
         {submittedMailto ? (
           <div className="mt-8 space-y-6">
-            <div className="inline-flex h-11 w-11 items-center justify-center bg-[#F5F5F3] text-[#0A0A0A]">
+            <div className="liquid-glass-white inline-flex h-12 w-12 items-center justify-center rounded-full">
               <Check className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
-              <h3 className="font-display text-xl font-bold text-[#F5F5F3]">
-                Brief ready to send
-              </h3>
-              <p className="mt-2 text-[14px] leading-[1.65] text-[#C8C8C4]">
-                Thank you, {name.trim()}. Because this portfolio runs purely client-side with zero backend storage, click below to open your pre-filled draft in your email client and send it straight to{' '}
-                <span className="text-[#F5F5F3]">{PORTFOLIO_CONTENT.identity.email}</span>.
+              <h3 className="font-display text-xl font-bold text-white">Draft ready</h3>
+              <p className="mt-2 text-[14px] leading-[1.6] text-white/68">
+                Open your email app to send this brief directly to{' '}
+                <span className="text-white">{PORTFOLIO_CONTENT.identity.email}</span>.
               </p>
             </div>
-
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <a
                 href={submittedMailto}
-                className="inline-flex h-12 items-center gap-2 bg-[#F5F5F3] px-6 text-[13px] font-bold text-[#0A0A0A] hover:bg-[#FFFFFF] transition-colors"
+                className="liquid-glass-white inline-flex h-12 items-center gap-2 rounded-full px-7 text-[13px] font-bold"
               >
-                <span>Open Email Draft</span>
+                <span>Open Email</span>
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </a>
               <button
                 type="button"
                 onClick={resetAndClose}
-                className="inline-flex h-12 items-center border border-[#F5F5F3]/25 px-6 text-[13px] font-semibold text-[#F5F5F3] hover:bg-[#F5F5F3]/10 transition-colors"
+                className="liquid-glass-pill inline-flex h-12 items-center rounded-full px-6 text-[13px] font-semibold text-white"
               >
                 Done
               </button>
             </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} noValidate className="mt-7 space-y-5">
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label
-                  htmlFor="inquiry-name"
-                  className="block text-[12px] font-semibold text-[#C8C8C4]"
-                >
+                <label htmlFor="inquiry-name" className="block text-[12px] font-semibold text-white/75">
                   Name *
                 </label>
                 <input
@@ -164,23 +144,17 @@ export function InquiryModal({ open, initialMessage = '', onClose }: InquiryModa
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   autoComplete="name"
-                  placeholder="Your full name"
+                  placeholder="Your name"
                   aria-invalid={Boolean(errors.name)}
-                  aria-describedby={errors.name ? 'inquiry-name-error' : undefined}
-                  className="mt-2 h-11 w-full border border-[#F5F5F3]/22 bg-[#111111] px-3.5 text-[14px] text-[#F5F5F3] placeholder:text-[#6E6E6B] focus:border-[#F5F5F3] focus:outline-none"
+                  className={fieldClasses}
                 />
                 {errors.name && (
-                  <p id="inquiry-name-error" className="mt-1.5 text-[12px] text-[#F5F5F3]">
-                    {errors.name}
-                  </p>
+                  <p className="mt-1.5 text-[12px] text-white/90">{errors.name}</p>
                 )}
               </div>
 
               <div>
-                <label
-                  htmlFor="inquiry-email"
-                  className="block text-[12px] font-semibold text-[#C8C8C4]"
-                >
+                <label htmlFor="inquiry-email" className="block text-[12px] font-semibold text-white/75">
                   Email *
                 </label>
                 <input
@@ -189,25 +163,19 @@ export function InquiryModal({ open, initialMessage = '', onClose }: InquiryModa
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   autoComplete="email"
-                  placeholder="you@company.com"
+                  placeholder="you@brand.com"
                   aria-invalid={Boolean(errors.email)}
-                  aria-describedby={errors.email ? 'inquiry-email-error' : undefined}
-                  className="mt-2 h-11 w-full border border-[#F5F5F3]/22 bg-[#111111] px-3.5 text-[14px] text-[#F5F5F3] placeholder:text-[#6E6E6B] focus:border-[#F5F5F3] focus:outline-none"
+                  className={fieldClasses}
                 />
                 {errors.email && (
-                  <p id="inquiry-email-error" className="mt-1.5 text-[12px] text-[#F5F5F3]">
-                    {errors.email}
-                  </p>
+                  <p className="mt-1.5 text-[12px] text-white/90">{errors.email}</p>
                 )}
               </div>
             </div>
 
             <div>
-              <label
-                htmlFor="inquiry-company"
-                className="block text-[12px] font-semibold text-[#C8C8C4]"
-              >
-                Company / Brand (optional)
+              <label htmlFor="inquiry-company" className="block text-[12px] font-semibold text-white/75">
+                Brand (optional)
               </label>
               <input
                 id="inquiry-company"
@@ -215,40 +183,33 @@ export function InquiryModal({ open, initialMessage = '', onClose }: InquiryModa
                 value={company}
                 onChange={(e) => setCompany(e.target.value)}
                 autoComplete="organization"
-                placeholder="Brand or team name"
-                className="mt-2 h-11 w-full border border-[#F5F5F3]/22 bg-[#111111] px-3.5 text-[14px] text-[#F5F5F3] placeholder:text-[#6E6E6B] focus:border-[#F5F5F3] focus:outline-none"
+                placeholder="Company name"
+                className={fieldClasses}
               />
             </div>
 
             <div>
-              <label
-                htmlFor="inquiry-message"
-                className="block text-[12px] font-semibold text-[#C8C8C4]"
-              >
-                What are you trying to grow or fix? *
+              <label htmlFor="inquiry-message" className="block text-[12px] font-semibold text-white/75">
+                Goal *
               </label>
               <textarea
                 id="inquiry-message"
                 rows={4}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                placeholder="Share your goals, current channels, and target timeline."
+                placeholder="What are we scaling or fixing?"
                 aria-invalid={Boolean(errors.message)}
-                aria-describedby={errors.message ? 'inquiry-message-error' : undefined}
-                className="mt-2 w-full resize-none border border-[#F5F5F3]/22 bg-[#111111] p-3.5 text-[14px] leading-[1.6] text-[#F5F5F3] placeholder:text-[#6E6E6B] focus:border-[#F5F5F3] focus:outline-none"
+                className="mt-2 w-full resize-none rounded-[18px] border border-white/15 bg-white/[0.06] p-4 text-[14px] leading-[1.6] text-white placeholder:text-white/35 focus:border-white/55 focus:bg-white/[0.09] focus:outline-none transition-colors"
               />
               {errors.message && (
-                <p id="inquiry-message-error" className="mt-1.5 text-[12px] text-[#F5F5F3]">
-                  {errors.message}
-                </p>
+                <p className="mt-1.5 text-[12px] text-white/90">{errors.message}</p>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-              <p className="text-[12px] text-[#8E8E8A]">No backend · opens a ready email draft.</p>
+            <div className="flex justify-end pt-2">
               <button
                 type="submit"
-                className="inline-flex h-12 items-center gap-2 bg-[#F5F5F3] px-7 text-[13px] font-bold text-[#0A0A0A] hover:bg-[#FFFFFF] transition-colors"
+                className="liquid-glass-white inline-flex h-12 items-center gap-2 rounded-full px-8 text-[13px] font-bold transition-transform hover:scale-[1.03]"
               >
                 <span>Prepare Brief</span>
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />

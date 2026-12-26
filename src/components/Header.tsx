@@ -9,8 +9,15 @@ interface HeaderProps {
   onOpenInquiry: () => void;
 }
 
+const FOCUSED_LINKS = [
+  { label: 'Work', href: '#work', id: 'work' },
+  { label: 'About', href: '#about', id: 'about' },
+  { label: 'Contact', href: '#contact', id: 'contact' },
+];
+
 export function Header({ heroScrollProgress, onNavigate, onOpenInquiry }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState('top');
   const morph = computeHeroMorphState(heroScrollProgress);
 
   useEffect(() => {
@@ -21,6 +28,43 @@ export function Header({ heroScrollProgress, onNavigate, onOpenInquiry }: Header
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  useEffect(() => {
+    let rafId = 0;
+
+    const update = () => {
+      const midY = window.innerHeight * 0.45;
+      const nearBottom =
+        window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 80;
+
+      let current = 'top';
+      if (nearBottom) {
+        current = 'contact';
+      } else {
+        for (const item of FOCUSED_LINKS) {
+          const el = document.getElementById(item.id);
+          if (el && el.getBoundingClientRect().top <= midY) {
+            current = item.id;
+          }
+        }
+      }
+      setActiveSection(current);
+    };
+
+    const onScroll = () => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
+
   const handleNavClick = (href: string) => {
     setMenuOpen(false);
     onNavigate(href);
@@ -28,16 +72,10 @@ export function Header({ heroScrollProgress, onNavigate, onOpenInquiry }: Header
 
   return (
     <>
-      <header
-        className="fixed inset-x-0 top-0 z-50 h-16 transition-colors duration-200"
-        style={{
-          backgroundColor: `rgba(10, 10, 10, ${0.88 * morph.navBackgroundOpacity})`,
-          borderBottom: `1px solid rgba(245, 245, 243, ${0.12 * morph.navBackgroundOpacity})`,
-          backdropFilter: morph.navBackgroundOpacity > 0.08 ? 'blur(10px)' : 'none',
-        }}
-      >
-        <div className="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between gap-8 px-5 sm:px-8 lg:px-12">
-          {/* Zone 1: Single-line brand wordmark revealed as hero name shrinks on scroll */}
+      {/* Floating iOS 26 Liquid Glass Capsule Dock */}
+      <header className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4 sm:top-5">
+        <div className="liquid-glass-strong pointer-events-auto flex h-14 w-full max-w-[780px] items-center justify-between gap-3 rounded-full px-2.5 pl-4 text-[#F4F4F2] sm:gap-5">
+          {/* Brand mark: crisp SZ monogram at scroll top, smoothly expanding into full wordmark */}
           <a
             href="#top"
             onClick={(e) => {
@@ -45,50 +83,66 @@ export function Header({ heroScrollProgress, onNavigate, onOpenInquiry }: Header
               handleNavClick('#top');
             }}
             data-testid="nav-wordmark"
-            style={{
-              opacity: morph.navWordmarkOpacity,
-              transform: `translate3d(0, ${morph.navWordmarkTranslateY}px, 0)`,
-            }}
-            className="font-display text-sm font-black tracking-[-0.02em] text-[#F5F5F3] uppercase whitespace-nowrap shrink-0 transition-none focus-visible:opacity-100"
+            className="relative flex h-9 shrink-0 items-center whitespace-nowrap font-display text-[13px] font-black uppercase tracking-[-0.02em] sm:text-[14px]"
             aria-label={`${PORTFOLIO_CONTENT.identity.fullName} — back to top`}
           >
-            {PORTFOLIO_CONTENT.identity.fullName}
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-[11px] font-black tracking-tight sm:hidden">
+              {PORTFOLIO_CONTENT.identity.monogram}
+            </span>
+            <span
+              style={{ opacity: Math.max(0, 1 - morph.navWordmarkOpacity * 1.4) }}
+              className="hidden h-8 w-8 items-center justify-center rounded-full bg-white/10 text-[11px] font-black tracking-tight transition-none sm:inline-flex"
+            >
+              {PORTFOLIO_CONTENT.identity.monogram}
+            </span>
+            <span
+              style={{
+                opacity: morph.navWordmarkOpacity,
+                transform: `translate3d(0, ${morph.navWordmarkTranslateY}px, 0)`,
+              }}
+              className="hidden sm:inline -ml-8 pl-1 transition-none"
+            >
+              {PORTFOLIO_CONTENT.identity.fullName}
+            </span>
           </a>
 
-          {/* Zone 2: Clean single-line navigation links */}
+          {/* Focused single-line floating glass nav pills */}
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-8"
+            className="hidden items-center gap-1 md:flex"
           >
-            {PORTFOLIO_CONTENT.navigation.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleNavClick(item.href);
-                }}
-                data-cursor=""
-                className="group relative text-[13px] font-medium text-[#D4D4D0] hover:text-[#F5F5F3] transition-colors whitespace-nowrap shrink-0 py-1"
-              >
-                {item.label}
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-x-0 bottom-0 h-px origin-left scale-x-0 bg-[#F5F5F3] transition-transform duration-200 ease-out group-hover:scale-x-100"
-                />
-              </a>
-            ))}
+            {FOCUSED_LINKS.map((item) => {
+              const isActive = activeSection === item.id;
+              return (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleNavClick(item.href);
+                  }}
+                  data-cursor=""
+                  className={`relative rounded-full px-4 py-1.5 text-[13px] font-semibold transition-all duration-300 whitespace-nowrap shrink-0 ${
+                    isActive
+                      ? 'bg-white/18 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]'
+                      : 'text-[#C8C8CC] hover:text-white'
+                  }`}
+                >
+                  {item.label}
+                </a>
+              );
+            })}
           </nav>
 
-          {/* Zone 3: Single primary action on desktop, compact toggle on mobile */}
-          <div className="flex items-center gap-3 shrink-0">
+          {/* Primary liquid pill action + mobile drawer trigger */}
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={onOpenInquiry}
               data-cursor="OPEN"
-              className="hidden md:inline-flex items-center justify-center border border-[#F5F5F3]/35 bg-transparent px-4 py-2 text-[12px] font-semibold tracking-[0.02em] text-[#F5F5F3] hover:bg-[#F5F5F3] hover:text-[#0A0A0A] transition-colors whitespace-nowrap shrink-0"
+              className="liquid-glass-white hidden h-9 items-center justify-center rounded-full px-5 text-[12px] font-bold tracking-[0.01em] transition-all duration-300 hover:scale-[1.03] active:scale-[0.98] md:inline-flex whitespace-nowrap shrink-0"
             >
-              Inquire
+              Let&apos;s Talk
             </button>
 
             <button
@@ -97,25 +151,25 @@ export function Header({ heroScrollProgress, onNavigate, onOpenInquiry }: Header
               aria-expanded={menuOpen}
               aria-controls="mobile-nav-drawer"
               aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className="inline-flex h-11 w-11 items-center justify-center border border-[#F5F5F3]/25 text-[#F5F5F3] hover:bg-[#F5F5F3] hover:text-[#0A0A0A] transition-colors md:hidden"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors md:hidden"
             >
-              {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
           </div>
         </div>
       </header>
 
-      {/* Mobile full-height menu drawer */}
+      {/* Frosted iOS Full-Screen Mobile Glass Drawer */}
       {menuOpen && (
         <div
           id="mobile-nav-drawer"
           role="dialog"
           aria-modal="true"
           aria-label="Navigation menu"
-          className="fixed inset-0 z-40 flex flex-col justify-between bg-[#0A0A0A] px-6 pt-24 pb-10 md:hidden"
+          className="fixed inset-0 z-40 flex flex-col justify-between bg-[#050506]/82 px-6 pt-28 pb-10 backdrop-blur-3xl md:hidden"
         >
-          <nav className="flex flex-col border-t border-[#F5F5F3]/15" aria-label="Mobile navigation">
-            {PORTFOLIO_CONTENT.navigation.map((item, idx) => (
+          <nav className="flex flex-col gap-3" aria-label="Mobile navigation">
+            {FOCUSED_LINKS.map((item, idx) => (
               <a
                 key={item.href}
                 href={item.href}
@@ -123,29 +177,26 @@ export function Header({ heroScrollProgress, onNavigate, onOpenInquiry }: Header
                   e.preventDefault();
                   handleNavClick(item.href);
                 }}
-                className="flex items-baseline justify-between border-b border-[#F5F5F3]/15 py-6 font-display text-3xl font-bold tracking-[-0.03em] text-[#F5F5F3]"
+                className="liquid-glass flex items-baseline justify-between rounded-[28px] px-7 py-6 font-display text-3xl font-bold tracking-[-0.03em] text-white"
               >
                 <span>{item.label}</span>
-                <span className="font-sans text-xs font-medium text-[#A3A3A0] tabular-nums">
+                <span className="font-sans text-xs font-semibold text-white/50 tabular-nums">
                   0{idx + 1}
                 </span>
               </a>
             ))}
           </nav>
 
-          <div className="space-y-4">
-            <p className="text-sm text-[#A3A3A0]">{PORTFOLIO_CONTENT.identity.role}</p>
-            <button
-              type="button"
-              onClick={() => {
-                setMenuOpen(false);
-                onOpenInquiry();
-              }}
-              className="flex h-12 w-full items-center justify-center bg-[#F5F5F3] text-sm font-semibold text-[#0A0A0A]"
-            >
-              {PORTFOLIO_CONTENT.contact.primaryButton}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setMenuOpen(false);
+              onOpenInquiry();
+            }}
+            className="liquid-glass-white flex h-14 w-full items-center justify-center rounded-full text-sm font-bold"
+          >
+            Start a Project
+          </button>
         </div>
       )}
     </>

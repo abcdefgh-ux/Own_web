@@ -1,32 +1,19 @@
-import { useEffect, useRef } from 'react';
-import { ArrowDownRight } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import { PORTFOLIO_CONTENT } from '../content/portfolio';
 import {
   computeGlyphDisplacement,
   computeHeroMorphState,
-  type PointerPoint,
+  type GlyphTransform,
 } from '../utils/portfolioMath';
-import { MagneticButton } from './MagneticButton';
-import { FrostGlassBar } from './FrostGlassBar';
-import { SnowLedge } from './SnowLedge';
+import { RollingMetric } from './RollingMetric';
+import { LiquidGlassCard } from './LiquidGlassCard';
 
 interface HeroSectionProps {
   heroScrollProgress: number;
   reducedMotion: boolean;
   onNavigate: (href: string) => void;
   onOpenInquiry: () => void;
-  onSubmitQuickDraft: (draft: string) => void;
-}
-
-interface GlyphCacheItem {
-  el: HTMLSpanElement;
-  cx: number;
-  cy: number;
-  x: number;
-  y: number;
-  skewX: number;
-  scaleY: number;
-  scaleX: number;
 }
 
 export function HeroSection({
@@ -34,307 +21,270 @@ export function HeroSection({
   reducedMotion,
   onNavigate,
   onOpenInquiry,
-  onSubmitQuickDraft,
 }: HeroSectionProps) {
-  const heroRef = useRef<HTMLElement>(null);
   const nameStageRef = useRef<HTMLDivElement>(null);
   const glyphRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
+  const [lensPos, setLensPos] = useState<{ x: number; y: number } | null>(null);
+  const targetLensRef = useRef<{ x: number; y: number } | null>(null);
+  const smoothLensRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [glyphTransforms, setGlyphTransforms] = useState<GlyphTransform[]>([]);
+
   const morph = computeHeroMorphState(heroScrollProgress);
+  const showLens = Boolean(lensPos && !reducedMotion && heroScrollProgress < 0.14);
 
-  const lines = [
-    PORTFOLIO_CONTENT.identity.firstLineName,
-    PORTFOLIO_CONTENT.identity.secondLineName,
-  ];
+  const nameTokens = useMemo(() => {
+    const first = Array.from(PORTFOLIO_CONTENT.identity.firstLineName);
+    const second = Array.from(PORTFOLIO_CONTENT.identity.secondLineName);
+    return { first, second };
+  }, []);
 
-  // Assign stable flat glyph indices across both lines
-  let runningIndex = 0;
+  const totalGlyphs = nameTokens.first.length + nameTokens.second.length;
 
+  // Hide lens immediately once user scrolls down
   useEffect(() => {
-    if (reducedMotion || !nameStageRef.current) return;
+    if (heroScrollProgress >= 0.14 && lensPos !== null) {
+      setPointer(null);
+      setLensPos(null);
+      targetLensRef.current = null;
+    }
+  }, [heroScrollProgress, lensPos]);
 
-    const stage = nameStageRef.current;
-    const cache: GlyphCacheItem[] = [];
-    let pointer: PointerPoint | null = null;
+  // Smooth spring-damped water-droplet magnifying lens inside the name stage only
+  useEffect(() => {
+    if (reducedMotion) return;
     let rafId = 0;
-    let activeLoop = false;
 
-    const measureGlyphs = () => {
-      cache.length = 0;
-      const stageRect = stage.getBoundingClientRect();
-      glyphRefs.current.forEach((el) => {
-        if (!el) return;
-        const rect = el.getBoundingClientRect();
-        cache.push({
-          el,
-          cx: rect.left - stageRect.left + rect.width / 2,
-          cy: rect.top - stageRect.top + rect.height / 2,
-          x: 0,
-          y: 0,
-          skewX: 0,
-          scaleY: 1,
-          scaleX: 1,
-        });
-      });
-    };
-
-    measureGlyphs();
-
-    const step = () => {
-      let maxDelta = 0;
-
-      for (let i = 0; i < cache.length; i++) {
-        const g = cache[i];
-        const target = computeGlyphDisplacement(
-          { x: g.cx, y: g.cy },
-          pointer,
-          {
-            radius: window.innerWidth < 640 ? 150 : 270,
-            maxTranslateX: window.innerWidth < 640 ? 14 : 26,
-            maxTranslateY: window.innerWidth < 640 ? 18 : 34,
-            maxSkew: 15,
-            maxScaleY: 0.26,
-            reducedMotion,
-          }
-        );
-
-        g.x += (target.translateX - g.x) * 0.16;
-        g.y += (target.translateY - g.y) * 0.16;
-        g.skewX += (target.skewX - g.skewX) * 0.16;
-        g.scaleY += (target.scaleY - g.scaleY) * 0.16;
-        g.scaleX += (target.scaleX - g.scaleX) * 0.16;
-
-        maxDelta = Math.max(
-          maxDelta,
-          Math.abs(target.translateX - g.x),
-          Math.abs(target.translateY - g.y),
-          Math.abs(target.skewX - g.skewX)
-        );
-
-        if (
-          Math.abs(g.x) < 0.04 &&
-          Math.abs(g.y) < 0.04 &&
-          Math.abs(g.skewX) < 0.04 &&
-          Math.abs(g.scaleY - 1) < 0.002 &&
-          !pointer
-        ) {
-          g.el.style.transform = 'translate3d(0px, 0px, 0px)';
-        } else {
-          g.el.style.transform = `translate3d(${g.x.toFixed(2)}px, ${g.y.toFixed(2)}px, 0) skewX(${g.skewX.toFixed(2)}deg) scale(${g.scaleX.toFixed(3)}, ${g.scaleY.toFixed(3)})`;
-        }
+    const tick = () => {
+      const target = targetLensRef.current;
+      if (target) {
+        smoothLensRef.current.x += (target.x - smoothLensRef.current.x) * 0.18;
+        smoothLensRef.current.y += (target.y - smoothLensRef.current.y) * 0.18;
+        setLensPos({ x: smoothLensRef.current.x, y: smoothLensRef.current.y });
       }
-
-      if (pointer || maxDelta > 0.08) {
-        rafId = requestAnimationFrame(step);
-      } else {
-        activeLoop = false;
-      }
+      rafId = requestAnimationFrame(tick);
     };
 
-    const kickLoop = () => {
-      if (!activeLoop) {
-        activeLoop = true;
-        rafId = requestAnimationFrame(step);
-      }
-    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [reducedMotion]);
 
-    const updatePointer = (clientX: number, clientY: number) => {
-      const rect = stage.getBoundingClientRect();
-      pointer = { x: clientX - rect.left, y: clientY - rect.top };
-      kickLoop();
-    };
-
-    const onPointerMove = (e: PointerEvent) => {
-      updatePointer(e.clientX, e.clientY);
-    };
-
-    const onPointerLeave = () => {
-      pointer = null;
-      kickLoop();
-    };
-
-    const onTouchMove = (e: TouchEvent) => {
-      if (e.touches.length > 0) {
-        updatePointer(e.touches[0].clientX, e.touches[0].clientY);
-      }
-    };
-
-    const onTouchEnd = () => {
-      pointer = null;
-      kickLoop();
-    };
-
-    const onResize = () => {
-      measureGlyphs();
-      kickLoop();
-    };
-
-    const heroEl = heroRef.current;
-    heroEl?.addEventListener('pointermove', onPointerMove, { passive: true });
-    heroEl?.addEventListener('pointerleave', onPointerLeave);
-    stage.addEventListener('touchmove', onTouchMove, { passive: true });
-    stage.addEventListener('touchend', onTouchEnd);
-    stage.addEventListener('touchcancel', onTouchEnd);
-    window.addEventListener('resize', onResize);
-
-    // Re-measure once web fonts finish loading so glyph centers are razor accurate
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(() => {
-        measureGlyphs();
-      });
+  // Elastic wave/ripple displacement per letter
+  useEffect(() => {
+    if (reducedMotion || !pointer) {
+      setGlyphTransforms([]);
+      return;
     }
 
-    return () => {
-      cancelAnimationFrame(rafId);
-      heroEl?.removeEventListener('pointermove', onPointerMove);
-      heroEl?.removeEventListener('pointerleave', onPointerLeave);
-      stage.removeEventListener('touchmove', onTouchMove);
-      stage.removeEventListener('touchend', onTouchEnd);
-      stage.removeEventListener('touchcancel', onTouchEnd);
-      window.removeEventListener('resize', onResize);
-    };
-  }, [reducedMotion]);
+    const next: GlyphTransform[] = [];
+    for (let i = 0; i < totalGlyphs; i++) {
+      const el = glyphRefs.current[i];
+      if (!el) {
+        next.push({ translateX: 0, translateY: 0, skewX: 0, scaleY: 1, scaleX: 1 });
+        continue;
+      }
+      const rect = el.getBoundingClientRect();
+      const d = computeGlyphDisplacement(
+        { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 },
+        pointer,
+        { radius: 240, maxTranslateX: 28, maxTranslateY: 32, maxSkew: 14, maxScaleY: 0.3, reducedMotion: false }
+      );
+      next.push(d);
+    }
+    setGlyphTransforms(next);
+  }, [pointer, reducedMotion, totalGlyphs]);
+
+  const handleStageMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (reducedMotion || heroScrollProgress >= 0.14) return;
+    const rect = nameStageRef.current?.getBoundingClientRect();
+    setPointer({ x: e.clientX, y: e.clientY });
+
+    if (rect) {
+      const local = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      if (!targetLensRef.current) {
+        smoothLensRef.current = { ...local };
+      }
+      targetLensRef.current = local;
+    }
+  };
+
+  const handleStageLeave = () => {
+    setPointer(null);
+    targetLensRef.current = null;
+    setLensPos(null);
+  };
+
+  const focusedMetrics = PORTFOLIO_CONTENT.hero.metrics.slice(0, 3);
+  let glyphCursor = 0;
 
   return (
     <section
       id="top"
-      ref={heroRef}
-      className="relative flex min-h-[100svh] flex-col justify-between overflow-x-clip border-b border-[#F5F5F3]/14 bg-[#0A0A0A] pt-18 pb-0"
+      className="relative flex min-h-[100svh] flex-col justify-between overflow-hidden px-5 pt-24 pb-8 sm:px-8 lg:px-12"
     >
-      {/* Fine architectural grid lines */}
-      <div
-        aria-hidden="true"
-        className="editorial-grid pointer-events-none absolute inset-0 opacity-90"
-      />
-
-      {/* Vertical editorial margin hairlines matching container rhythm */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-full max-w-[1440px] -translate-x-1/2 px-12 lg:block"
-      >
-        <div className="h-full w-full border-x border-[#F5F5F3]/[0.07]" />
+      {/* Ambient floating liquid-mercury spheres refracting visibly behind glass */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="anim-mercury-a absolute -left-24 top-[14%] h-[420px] w-[420px] bg-[radial-gradient(circle_at_35%_35%,rgba(255,255,255,0.22),rgba(120,120,128,0.08)_48%,transparent_72%)] blur-3xl sm:h-[540px] sm:w-[540px]" />
+        <div className="anim-mercury-b absolute -right-28 top-[24%] h-[440px] w-[440px] bg-[radial-gradient(circle_at_60%_40%,rgba(235,235,240,0.18),rgba(90,90,98,0.06)_50%,transparent_72%)] blur-3xl sm:h-[580px] sm:w-[580px]" />
+        <div className="anim-mercury-c absolute bottom-[6%] left-[32%] h-[320px] w-[320px] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.14),transparent_68%)] blur-3xl" />
       </div>
 
-      {/* Main hero centerpiece */}
-      <div className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-center px-5 sm:px-8 lg:px-12 py-5 lg:py-6">
-        {/* Quiet top editorial line (no pills, no dots, no code syntax) */}
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-[#F5F5F3]/14 pb-3 text-[12px] tracking-[0.04em] text-[#A3A3A0]">
-          <p className="font-medium text-[#E5E5E0]">{PORTFOLIO_CONTENT.identity.role}</p>
-          <p className="hidden sm:block">{PORTFOLIO_CONTENT.identity.location}</p>
+      {/* Center monumental stage */}
+      <div className="relative z-10 mx-auto flex w-full max-w-[1360px] flex-1 flex-col items-center justify-center text-center">
+        {/* Role pill */}
+        <div
+          className="animate-hero-fade liquid-glass-pill mb-7 inline-flex items-center rounded-full px-5 py-2 text-[12px] font-semibold tracking-[0.04em] text-[#E4E4E8] sm:mb-8 sm:text-[13px]"
+          style={{ animationDelay: '0.06s' }}
+        >
+          {PORTFOLIO_CONTENT.identity.role}
         </div>
 
-        {/* SIGNATURE INTERACTION: Giant kinetic reactive display typography shrinking into nav on scroll */}
+        {/* Giant kinetic ripple typography + confined iOS liquid water droplet lens */}
         <div
           ref={nameStageRef}
-          data-testid="hero-kinetic-stage"
+          onPointerMove={handleStageMove}
+          onPointerLeave={handleStageLeave}
+          data-testid="hero-kinetic-name"
           data-cursor="MOVE"
           style={{
-            transform: `translate3d(0, ${morph.heroNameTranslateY}px, 0) scale(${morph.heroNameScale})`,
             opacity: morph.heroNameOpacity,
-            transformOrigin: 'left top',
+            transform: `translate3d(0, ${morph.heroNameTranslateY}px, 0) scale(${morph.heroNameScale})`,
           }}
-          className="relative select-none py-2 will-change-transform touch-pan-y"
+          className="relative w-full select-none py-2 transition-none will-change-transform"
         >
+          {/* Floating iOS magnifying glass water droplet lens (confined strictly to name box) */}
+          {showLens && lensPos && (
+            <div
+              aria-hidden="true"
+              style={{
+                transform: `translate3d(${lensPos.x.toFixed(1)}px, ${lensPos.y.toFixed(1)}px, 0) translate(-50%, -50%)`,
+              }}
+              className="pointer-events-none absolute left-0 top-0 z-20 hidden h-36 w-36 rounded-full bg-white mix-blend-difference shadow-[0_0_40px_rgba(255,255,255,0.35)] lg:block will-change-transform"
+            />
+          )}
+
           <h1
-            className="font-display font-black uppercase leading-[0.86] tracking-[-0.045em] text-[#F5F5F3]"
-            style={{ fontSize: 'clamp(2.45rem, 10.2vw, 9.2rem)' }}
-            aria-label={PORTFOLIO_CONTENT.identity.fullName}
+            className="font-display font-black uppercase leading-[0.86] tracking-[-0.045em] text-[#F4F4F2]"
+            style={{ fontSize: 'clamp(3.15rem, 12.2vw, 10.6rem)' }}
           >
-            {lines.map((line, lineIdx) => (
-              <span
-                key={line}
-                aria-hidden="true"
-                className="block whitespace-nowrap"
-              >
-                {line.split('').map((char, charIdx) => {
-                  const idx = runningIndex++;
-                  if (char === ' ') {
-                    return (
-                      <span
-                        key={`${lineIdx}-${charIdx}`}
-                        className="inline-block w-[0.26em]"
-                      >
-                        &nbsp;
-                      </span>
-                    );
-                  }
+            {/* Line 1: SHAYAN ALI */}
+            <span className="block overflow-hidden py-[0.04em]">
+              <span className="animate-hero-rise inline-block" style={{ animationDelay: '0.12s' }}>
+                {nameTokens.first.map((char, idx) => {
+                  const i = glyphCursor++;
+                  const t = glyphTransforms[i];
                   return (
                     <span
-                      key={`${lineIdx}-${charIdx}`}
-                      ref={(node) => {
-                        glyphRefs.current[idx] = node;
+                      key={`f-${idx}`}
+                      ref={(el) => {
+                        glyphRefs.current[i] = el;
                       }}
-                      className="inline-block origin-center will-change-transform"
+                      style={{
+                        transform: t
+                          ? `translate3d(${t.translateX.toFixed(1)}px, ${t.translateY.toFixed(1)}px, 0) skewX(${t.skewX.toFixed(1)}deg) scale(${t.scaleX.toFixed(3)}, ${t.scaleY.toFixed(3)})`
+                          : 'none',
+                      }}
+                      className="inline-block transition-transform duration-150 ease-out will-change-transform"
                     >
-                      {char}
+                      {char === ' ' ? '\u00A0' : char}
                     </span>
                   );
                 })}
               </span>
-            ))}
+            </span>
+
+            {/* Line 2: ZAFAR */}
+            <span className="block overflow-hidden py-[0.04em]">
+              <span className="animate-hero-rise inline-block" style={{ animationDelay: '0.24s' }}>
+                {nameTokens.second.map((char, idx) => {
+                  const i = glyphCursor++;
+                  const t = glyphTransforms[i];
+                  return (
+                    <span
+                      key={`s-${idx}`}
+                      ref={(el) => {
+                        glyphRefs.current[i] = el;
+                      }}
+                      style={{
+                        transform: t
+                          ? `translate3d(${t.translateX.toFixed(1)}px, ${t.translateY.toFixed(1)}px, 0) skewX(${t.skewX.toFixed(1)}deg) scale(${t.scaleX.toFixed(3)}, ${t.scaleY.toFixed(3)})`
+                          : 'none',
+                      }}
+                      className="inline-block text-white/95 transition-transform duration-150 ease-out will-change-transform"
+                    >
+                      {char === ' ' ? '\u00A0' : char}
+                    </span>
+                  );
+                })}
+              </span>
+            </span>
           </h1>
         </div>
 
-        {/* Editorial lead + primary CTA row */}
-        <div className="mt-6 grid grid-cols-1 gap-6 border-t border-[#F5F5F3]/14 pt-6 lg:mt-8 lg:grid-cols-12 lg:items-end">
-          <p className="max-w-[54ch] text-[15px] leading-[1.64] text-[#C8C8C4] sm:text-[16px] lg:col-span-6">
-            {PORTFOLIO_CONTENT.hero.lead}
-          </p>
+        {/* Focused dual-action liquid-glass capsule dock */}
+        <div
+          className="animate-hero-fade liquid-glass-pill mt-9 inline-flex w-full max-w-[290px] flex-col items-stretch justify-center gap-1.5 rounded-[28px] p-1.5 sm:mt-11 sm:w-auto sm:max-w-none sm:flex-row sm:items-center sm:gap-2 sm:rounded-full sm:p-2"
+          style={{ animationDelay: '0.38s' }}
+        >
+          <button
+            type="button"
+            onClick={onOpenInquiry}
+            data-cursor="BRIEF"
+            className="liquid-glass-white inline-flex h-12 items-center justify-center gap-2 rounded-full px-7 text-[13px] font-bold transition-transform duration-300 hover:scale-[1.03] active:scale-[0.98]"
+          >
+            <span>Start a Project</span>
+            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+          </button>
 
-          <div className="flex flex-wrap items-center gap-4 lg:col-span-6 lg:justify-end">
-            <MagneticButton
-              onClick={onOpenInquiry}
-              reducedMotion={reducedMotion}
-              cursorLabel="SEND"
-              className="h-12 bg-[#F5F5F3] px-7 text-[13px] font-bold tracking-[0.02em] text-[#0A0A0A] hover:bg-[#FFFFFF]"
-            >
-              <span>{PORTFOLIO_CONTENT.hero.primaryCta}</span>
-              <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
-            </MagneticButton>
-
-            <MagneticButton
-              href="#work"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('#work');
-              }}
-              reducedMotion={reducedMotion}
-              cursorLabel="VIEW"
-              className="h-12 border border-[#F5F5F3]/30 bg-transparent px-7 text-[13px] font-semibold tracking-[0.02em] text-[#F5F5F3] hover:border-[#F5F5F3] hover:bg-[#F5F5F3]/10"
-            >
-              {PORTFOLIO_CONTENT.hero.secondaryCta}
-            </MagneticButton>
-          </div>
-        </div>
-
-        {/* Frosted-ice interactive quick-brief bar with animated ice-fisherman camp */}
-        <div className="mt-6 max-w-[760px]">
-          <FrostGlassBar onSubmitDraft={onSubmitQuickDraft} />
+          <a
+            href="#work"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate('#work');
+            }}
+            data-cursor="WORK"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-full px-7 text-[13px] font-semibold text-white/90 transition-colors hover:bg-white/10 hover:text-white sm:h-12"
+          >
+            <span>Selected Work</span>
+            <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
+          </a>
         </div>
       </div>
 
-      {/* Organic snowdrift cap with waving snowman perched above the KPI strip */}
-      <div className="relative z-20 -mb-[1px] mt-10 sm:mt-8">
-        <SnowLedge variant="snowman" />
-      </div>
-
-      {/* Full-width bottom strip of quantitative practice markers (separate from hero column) */}
-      <div className="relative z-10 border-t border-[#F5F5F3]/18 bg-[#0A0A0A]/92">
-        <div className="mx-auto grid w-full max-w-[1440px] grid-cols-2 divide-x divide-y divide-[#F5F5F3]/12 lg:grid-cols-4 lg:divide-y-0">
-          {PORTFOLIO_CONTENT.hero.metrics.map((metric) => (
-            <div
-              key={metric.label}
-              className="flex flex-col justify-between gap-2 px-5 py-5 sm:px-8 lg:px-10 lg:py-7"
+      {/* Bottom buoyant glass KPI droplets — ultra clean, zero extra paragraphs */}
+      <div
+        className="animate-hero-fade relative z-10 mx-auto mt-10 grid w-full max-w-[880px] grid-cols-3 gap-3 sm:mt-12 sm:gap-5"
+        style={{ animationDelay: '0.5s' }}
+      >
+        {focusedMetrics.map((metric, idx) => (
+          <div
+            key={metric.label}
+            className={
+              reducedMotion
+                ? ''
+                : idx === 0
+                  ? 'anim-buoyant-1'
+                  : idx === 1
+                    ? 'anim-buoyant-2'
+                    : 'anim-buoyant-3'
+            }
+          >
+            <LiquidGlassCard
+              tiltMaxDeg={8}
+              reducedMotion={reducedMotion}
+              className="flex flex-col items-center justify-center rounded-[24px] px-3 py-4 text-center sm:rounded-[28px] sm:px-6 sm:py-5"
             >
-              <span className="font-display text-2xl font-extrabold tracking-[-0.03em] text-[#F5F5F3] tabular-nums sm:text-3xl">
-                {metric.value}
+              <RollingMetric
+                value={metric.value}
+                reducedMotion={reducedMotion}
+                className="font-display text-2xl font-black tracking-[-0.04em] text-white tabular-nums sm:text-4xl"
+              />
+              <span className="mt-1 text-[10px] font-medium tracking-[0.02em] text-white/60 sm:text-[12px]">
+                {metric.label}
               </span>
-              <div>
-                <p className="text-[12px] font-semibold text-[#E5E5E0]">{metric.label}</p>
-                <p className="mt-0.5 text-[12px] text-[#8E8E8A]">{metric.context}</p>
-              </div>
-            </div>
-          ))}
-        </div>
+            </LiquidGlassCard>
+          </div>
+        ))}
       </div>
     </section>
   );

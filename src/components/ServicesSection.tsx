@@ -1,128 +1,142 @@
-import { useState } from 'react';
-import { Minus, Plus } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight } from 'lucide-react';
 import { PORTFOLIO_CONTENT } from '../content/portfolio';
+import { LiquidGlassCard } from './LiquidGlassCard';
 
-export function ServicesSection() {
-  const [activeId, setActiveId] = useState<string>(PORTFOLIO_CONTENT.services.items[0].id);
+interface ServicesSectionProps {
+  reducedMotion?: boolean;
+}
+
+export function ServicesSection({ reducedMotion = false }: ServicesSectionProps) {
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
+  const targetPos = useRef({ x: 0, y: 0 });
+  const currentPos = useRef({ x: 0, y: 0 });
+  const lastX = useRef(0);
+  const tiltRef = useRef(0);
+
+  const images = [
+    ...PORTFOLIO_CONTENT.work.items.map((w) => w.image),
+    PORTFOLIO_CONTENT.about.portrait,
+  ];
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    if (typeof window === 'undefined' || !window.matchMedia('(pointer: fine)').matches) return;
+
+    let rafId = 0;
+    const tick = () => {
+      currentPos.current.x += (targetPos.current.x - currentPos.current.x) * 0.14;
+      currentPos.current.y += (targetPos.current.y - currentPos.current.y) * 0.14;
+
+      const velX = targetPos.current.x - lastX.current;
+      lastX.current = targetPos.current.x;
+      const targetTilt = Math.max(-7, Math.min(7, velX * 0.15));
+      tiltRef.current += (targetTilt - tiltRef.current) * 0.16;
+
+      if (previewRef.current) {
+        previewRef.current.style.transform = `translate3d(${currentPos.current.x.toFixed(1)}px, ${currentPos.current.y.toFixed(1)}px, 0) translate(-50%, -115%) rotate(${tiltRef.current.toFixed(2)}deg)`;
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [reducedMotion]);
+
+  const handleGridMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'mouse' || reducedMotion) return;
+    targetPos.current = { x: e.clientX, y: e.clientY };
+    if (hoveredIdx === null) {
+      currentPos.current = { x: e.clientX, y: e.clientY };
+    }
+  };
 
   return (
     <section
       id="services"
-      className="relative border-b border-[#F5F5F3]/14 bg-[#0D0D0D] py-24 lg:py-32"
+      className="relative py-20 lg:py-28"
     >
-      <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12">
-        <div className="flex flex-col gap-6 border-b border-[#F5F5F3]/16 pb-10 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="text-[12px] font-semibold tracking-[0.06em] text-[#A3A3A0]">
-              {PORTFOLIO_CONTENT.services.eyebrow}
-            </p>
-            <h2 className="balance-text mt-3 font-display text-3xl font-extrabold leading-[1.03] tracking-[-0.035em] text-[#F5F5F3] sm:text-4xl lg:text-[3.1rem]">
-              {PORTFOLIO_CONTENT.services.heading}
-            </h2>
+      {/* Floating desktop liquid-glass image preview lens */}
+      {!reducedMotion && (
+        <div
+          ref={previewRef}
+          aria-hidden="true"
+          className={`liquid-glass-strong pointer-events-none fixed left-0 top-0 z-30 hidden h-[190px] w-[260px] overflow-hidden rounded-[24px] p-2 transition-opacity duration-300 lg:block will-change-transform ${
+            hoveredIdx !== null ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
+          <div className="relative h-full w-full overflow-hidden rounded-[18px]">
+            {images.map((src, idx) => (
+              <img
+                key={`${src}-${idx}`}
+                src={src}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className={`absolute inset-0 h-full w-full object-cover grayscale contrast-[1.12] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                  hoveredIdx === idx ? 'opacity-100 scale-100' : 'opacity-0 scale-110'
+                }`}
+              />
+            ))}
           </div>
+        </div>
+      )}
 
-          <p className="max-w-[38ch] text-[14px] leading-[1.6] text-[#A3A3A0] lg:text-right">
-            {PORTFOLIO_CONTENT.services.subheading}
-          </p>
+      <div className="mx-auto w-full max-w-[1320px] px-5 sm:px-8 lg:px-12">
+        <div className="mb-10 flex items-center justify-between gap-4">
+          <h2 className="font-display text-3xl font-black tracking-[-0.04em] text-white sm:text-5xl">
+            Focus
+          </h2>
+          <span className="liquid-glass-pill inline-flex items-center rounded-full px-4 py-1.5 text-[11px] font-semibold tracking-[0.04em] text-white/70">
+            06 Disciplines
+          </span>
         </div>
 
-        {/* Large interactive editorial list */}
-        <ul className="divide-y divide-[#F5F5F3]/14 border-b border-[#F5F5F3]/14">
-          {PORTFOLIO_CONTENT.services.items.map((service) => {
-            const isOpen = activeId === service.id;
-            const panelId = `service-panel-${service.id}`;
-
-            return (
-              <li
-                key={service.id}
-                className="group transition-colors duration-200"
+        {/* Focused grid of 6 liquid-glass capability droplets */}
+        <div
+          onPointerMove={handleGridMove}
+          onPointerLeave={() => setHoveredIdx(null)}
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5"
+        >
+          {PORTFOLIO_CONTENT.services.items.map((service, idx) => (
+            <div
+              key={service.id}
+              onPointerEnter={(e) => {
+                if (e.pointerType === 'mouse') {
+                  setHoveredIdx(idx);
+                  targetPos.current = { x: e.clientX, y: e.clientY };
+                }
+              }}
+            >
+              <LiquidGlassCard
+                tiltMaxDeg={7}
+                reducedMotion={reducedMotion}
+                cursorLabel={service.index}
+                className="flex h-full min-h-[175px] flex-col justify-between rounded-[28px] p-6 sm:p-7"
               >
-                <button
-                  type="button"
-                  aria-expanded={isOpen}
-                  aria-controls={panelId}
-                  onClick={() => setActiveId(isOpen ? '' : service.id)}
-                  data-cursor={isOpen ? 'CLOSE' : 'OPEN'}
-                  className="flex w-full items-center justify-between gap-6 py-7 text-left transition-colors duration-200 sm:py-9 lg:py-10"
-                >
-                  <div className="flex min-w-0 items-baseline gap-5 sm:gap-10">
-                    <span className="font-display text-sm font-bold text-[#7A7A76] tabular-nums shrink-0">
-                      {service.index}
-                    </span>
-                    <span
-                      className={`font-display text-[clamp(1.45rem,3.6vw,3.15rem)] font-extrabold leading-[1.05] tracking-[-0.03em] transition-all duration-300 ${
-                        isOpen
-                          ? 'text-[#F5F5F3] translate-x-1 sm:translate-x-2'
-                          : 'text-[#B4B4B0] group-hover:text-[#F5F5F3] group-hover:translate-x-1'
-                      }`}
-                    >
-                      {service.title}
-                    </span>
-                  </div>
-
-                  <span
-                    aria-hidden="true"
-                    className={`inline-flex h-10 w-10 shrink-0 items-center justify-center border transition-colors duration-200 ${
-                      isOpen
-                        ? 'border-[#F5F5F3] bg-[#F5F5F3] text-[#0A0A0A]'
-                        : 'border-[#F5F5F3]/25 text-[#F5F5F3] group-hover:border-[#F5F5F3]'
-                    }`}
-                  >
-                    {isOpen ? <Minus className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                <div className="flex items-center justify-between">
+                  <span className="font-display text-xs font-bold tabular-nums text-white/45">
+                    {service.index}
                   </span>
-                </button>
-
-                {/* Animated reveal wrapper using CSS grid-template-rows for smooth height without JS jitter */}
-                <div
-                  id={panelId}
-                  role="region"
-                  aria-label={service.title}
-                  className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                    isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
-                  }`}
-                >
-                  <div className="overflow-hidden">
-                    <div className="grid grid-cols-1 gap-8 pb-9 pl-0 sm:pl-[4.25rem] lg:grid-cols-12 lg:gap-10 lg:pb-12">
-                      <div className="space-y-4 lg:col-span-5">
-                        <p className="text-[15px] leading-[1.68] text-[#D4D4D0]">
-                          {service.shortDesc}
-                        </p>
-                        <p className="text-[13px] font-medium text-[#A3A3A0]">
-                          {service.benchmark}
-                        </p>
-                      </div>
-
-                      <div className="lg:col-span-4">
-                        <h3 className="text-[12px] font-semibold tracking-[0.05em] text-[#8E8E8A]">
-                          Deliverables
-                        </h3>
-                        <ul className="mt-3 space-y-2.5 text-[14px] leading-[1.55] text-[#D4D4D0]">
-                          {service.deliverables.map((line) => (
-                            <li key={line} className="flex gap-3">
-                              <span aria-hidden="true" className="text-[#7A7A76]">
-                                —
-                              </span>
-                              <span>{line}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-
-                      <div className="lg:col-span-3">
-                        <h3 className="text-[12px] font-semibold tracking-[0.05em] text-[#8E8E8A]">
-                          Primary Stack
-                        </h3>
-                        <p className="mt-3 text-[14px] leading-[1.7] text-[#C8C8C4]">
-                          {service.tools.join(' · ')}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
+                  <ArrowUpRight
+                    className="h-4 w-4 text-white/35 transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white"
+                    aria-hidden="true"
+                  />
                 </div>
-              </li>
-            );
-          })}
-        </ul>
+
+                <div className="mt-8">
+                  <h3 className="font-display text-xl font-bold tracking-[-0.025em] text-white sm:text-[1.35rem]">
+                    {service.title}
+                  </h3>
+                  <p className="mt-2 line-clamp-2 text-[13px] leading-[1.55] text-white/58">
+                    {service.shortDesc}
+                  </p>
+                </div>
+              </LiquidGlassCard>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );

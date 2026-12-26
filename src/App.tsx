@@ -12,11 +12,10 @@ import { WorkSection } from './components/WorkSection';
 import { AboutSection } from './components/AboutSection';
 import { ServicesSection } from './components/ServicesSection';
 import { ContactSection } from './components/ContactSection';
-import { WinterAtmosphere } from './components/WinterAtmosphere';
+import { LiquidWaterCanvas } from './components/LiquidWaterCanvas';
 
 gsap.registerPlugin(ScrollTrigger);
 
-// Lazy-load interactive overlays to keep initial critical bundle lean
 const CaseStudyModal = lazy(() =>
   import('./components/CaseStudyModal').then((m) => ({ default: m.CaseStudyModal }))
 );
@@ -30,10 +29,8 @@ export default function App() {
   const [heroScrollProgress, setHeroScrollProgress] = useState(0);
   const [selectedProject, setSelectedProject] = useState<CaseStudy | null>(null);
   const [inquiryOpen, setInquiryOpen] = useState(false);
-  const [initialBrief, setInitialBrief] = useState('');
-  const [snowActive, setSnowActive] = useState(true);
+  const [waterActive, setWaterActive] = useState(true);
 
-  // Sync Lenis smooth scroll with GSAP ScrollTrigger (bypassed under prefers-reduced-motion)
   useEffect(() => {
     if (reducedMotion) {
       lenisRef.current?.destroy();
@@ -45,7 +42,7 @@ export default function App() {
       duration: 1.05,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
-      touchMultiplier: 1.4,
+      touchMultiplier: 1.35,
     });
     lenisRef.current = lenis;
 
@@ -65,7 +62,6 @@ export default function App() {
     };
   }, [reducedMotion]);
 
-  // Pause smooth scrolling when modal dialogs are open
   useEffect(() => {
     const anyModalOpen = Boolean(selectedProject) || inquiryOpen;
     if (anyModalOpen) {
@@ -75,12 +71,11 @@ export default function App() {
     }
   }, [selectedProject, inquiryOpen]);
 
-  // Track hero scroll progress to morph giant hero name into fixed navigation wordmark
   useEffect(() => {
     let rafId = 0;
 
     const updateProgress = () => {
-      const heroThreshold = Math.max(360, window.innerHeight * 0.62);
+      const heroThreshold = Math.max(360, window.innerHeight * 0.6);
       const next = clamp(window.scrollY / heroThreshold, 0, 1);
       setHeroScrollProgress((prev) => (Math.abs(prev - next) < 0.004 ? prev : next));
     };
@@ -116,9 +111,9 @@ export default function App() {
       if (!target) return;
 
       if (lenisRef.current && !reducedMotion) {
-        lenisRef.current.scrollTo(target, { offset: -64, duration: 1.0 });
+        lenisRef.current.scrollTo(target, { offset: -24, duration: 1.0 });
       } else {
-        const top = target.getBoundingClientRect().top + window.scrollY - 64;
+        const top = target.getBoundingClientRect().top + window.scrollY - 24;
         window.scrollTo({ top, behavior: reducedMotion ? 'auto' : 'smooth' });
       }
     },
@@ -126,51 +121,40 @@ export default function App() {
   );
 
   return (
-    <div className="relative min-h-screen bg-[#0A0A0A] text-[#F5F5F3]">
-      {/* Accessible keyboard skip link */}
+    <div className="relative min-h-screen bg-[#050506] text-[#F4F4F2]">
       <a
         href="#work"
         onClick={(e) => {
           e.preventDefault();
           handleNavigate('#work');
         }}
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[90] focus:bg-[#F5F5F3] focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-[#0A0A0A]"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[90] focus:rounded-full focus:bg-white focus:px-5 focus:py-2 focus:text-sm focus:font-bold focus:text-[#050506]"
       >
         Skip to selected work
       </a>
 
-      {/* Subtle analog film grain overlay */}
+      {/* Subtle analog film grain */}
       <div aria-hidden="true" className="film-grain" />
 
-      {/* Monochrome falling snow, scroll-wind parallax & click-to-crack frost bursts */}
-      <WinterAtmosphere active={snowActive && !reducedMotion} />
+      {/* Interactive liquid-water ripples, drifting caustics & mercury splash droplets */}
+      <LiquidWaterCanvas active={waterActive && !reducedMotion} />
 
       {/* Desktop-only custom cursor */}
       <CustomCursor reducedMotion={reducedMotion} />
 
-      {/* Fixed 3-zone header receiving shrinking hero wordmark on scroll */}
+      {/* Floating iOS Liquid Glass navigation dock */}
       <Header
         heroScrollProgress={heroScrollProgress}
         onNavigate={handleNavigate}
-        onOpenInquiry={() => {
-          setInitialBrief('');
-          setInquiryOpen(true);
-        }}
+        onOpenInquiry={() => setInquiryOpen(true)}
       />
 
-      <main id="main-content">
+      <main id="main-content" className="relative z-10">
         <HeroSection
           heroScrollProgress={heroScrollProgress}
           reducedMotion={reducedMotion}
           onNavigate={handleNavigate}
-          onOpenInquiry={() => {
-            setInitialBrief('');
-            setInquiryOpen(true);
-          }}
-          onSubmitQuickDraft={(draft) => {
-            setInitialBrief(draft);
-            setInquiryOpen(true);
-          }}
+          onOpenInquiry={() => setInquiryOpen(true)}
         />
 
         <WorkSection
@@ -180,16 +164,13 @@ export default function App() {
 
         <AboutSection reducedMotion={reducedMotion} />
 
-        <ServicesSection />
+        <ServicesSection reducedMotion={reducedMotion} />
 
         <ContactSection
           reducedMotion={reducedMotion}
-          snowActive={snowActive}
-          onToggleSnow={() => setSnowActive((prev) => !prev)}
-          onOpenInquiry={() => {
-            setInitialBrief('');
-            setInquiryOpen(true);
-          }}
+          waterActive={waterActive}
+          onToggleWater={() => setWaterActive((prev) => !prev)}
+          onOpenInquiry={() => setInquiryOpen(true)}
           onNavigate={handleNavigate}
         />
       </main>
@@ -202,7 +183,6 @@ export default function App() {
         />
         <InquiryModal
           open={inquiryOpen}
-          initialMessage={initialBrief}
           onClose={() => setInquiryOpen(false)}
         />
       </Suspense>
