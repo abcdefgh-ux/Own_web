@@ -1,6 +1,3 @@
-import { useEffect, useRef } from 'react';
-import { computeScrollSkew } from '../utils/awwwardsMath';
-
 interface VelocityMarqueeProps {
   items: string[];
   direction?: 'left' | 'right';
@@ -9,6 +6,9 @@ interface VelocityMarqueeProps {
   reducedMotion?: boolean;
 }
 
+/**
+ * Pure CSS GPU-composited marquee ribbon for buttery 60fps scrolling with zero rAF overhead.
+ */
 export function VelocityMarquee({
   items,
   direction = 'left',
@@ -16,50 +16,16 @@ export function VelocityMarquee({
   inverted = false,
   reducedMotion = false,
 }: VelocityMarqueeProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (reducedMotion || !containerRef.current) return;
-
-    let lastY = window.scrollY;
-    let lastTime = performance.now();
-    let currentSkew = 0;
-    let targetSkew = 0;
-    let rafId = 0;
-
-    const onScroll = () => {
-      const now = performance.now();
-      const dt = Math.max(8, now - lastTime);
-      const velocity = ((window.scrollY - lastY) / dt) * 1000;
-      lastY = window.scrollY;
-      lastTime = now;
-      targetSkew = computeScrollSkew(velocity, 0.005, 6);
-    };
-
-    const tick = () => {
-      targetSkew *= 0.92;
-      currentSkew += (targetSkew - currentSkew) * 0.16;
-      if (containerRef.current) {
-        containerRef.current.style.transform = `skewX(${currentSkew.toFixed(2)}deg)`;
-      }
-      rafId = requestAnimationFrame(tick);
-    };
-
-    window.addEventListener('scroll', onScroll, { passive: true });
-    rafId = requestAnimationFrame(tick);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener('scroll', onScroll);
-    };
-  }, [reducedMotion]);
-
-  const solidColor = inverted ? 'text-[#0A0A0A]' : 'text-white/90';
+  const solidColor = inverted ? 'text-[#04152D]' : 'text-[#F4F9FD]';
   const strokeClass = inverted ? 'text-stroke-ink' : 'text-stroke-paper';
 
   const renderRow = (rowItems: string[], dir: 'left' | 'right', rowKey: string, outlineFirst = false) => {
     const repeated = [...rowItems, ...rowItems, ...rowItems, ...rowItems];
-    const animClass = dir === 'left' ? 'marquee-track-left' : 'marquee-track-right';
+    const animClass = reducedMotion
+      ? ''
+      : dir === 'left'
+        ? 'marquee-track-left'
+        : 'marquee-track-right';
 
     return (
       <div
@@ -71,17 +37,17 @@ export function VelocityMarquee({
           return (
             <span
               key={`${rowKey}-${item}-${idx}`}
-              className={`inline-flex items-center whitespace-nowrap font-display font-black uppercase tracking-[-0.035em] ${
+              className={`inline-flex items-center whitespace-nowrap font-display font-black uppercase tracking-[-0.03em] ${
                 variant === 'compact'
                   ? 'px-5 text-sm'
-                  : 'px-6 text-[clamp(1.7rem,4.2vw,3.6rem)] sm:px-9'
+                  : 'px-6 text-[clamp(1.6rem,3.8vw,3.3rem)] sm:px-9'
               }`}
             >
               <span className={isOutlined ? strokeClass : solidColor}>{item}</span>
               <span
                 aria-hidden="true"
                 className={`ml-6 h-2 w-2 rounded-full sm:ml-9 ${
-                  inverted ? 'bg-[#0A0A0A]/25' : 'bg-white/30'
+                  inverted ? 'bg-[#0E5CAD]/45' : 'bg-[#7DD3FC]/70'
                 }`}
               />
             </span>
@@ -96,11 +62,11 @@ export function VelocityMarquee({
       aria-hidden="true"
       className={`overflow-hidden border-y ${
         inverted
-          ? 'border-[#0A0A0A]/10 bg-white/40 backdrop-blur-md'
-          : 'border-white/10 bg-white/[0.03] backdrop-blur-md'
+          ? 'border-[#0E5CAD]/15 bg-white/50'
+          : 'border-[#BAE6FD]/18 bg-[#04152D]/28'
       } ${variant === 'compact' ? 'py-3' : 'py-5 sm:py-6'}`}
     >
-      <div ref={containerRef} className="flex flex-col gap-2 will-change-transform">
+      <div className="flex flex-col gap-2">
         {renderRow(items, direction, 'row-1', false)}
         {variant === 'dual' &&
           renderRow([...items].reverse(), direction === 'left' ? 'right' : 'left', 'row-2', true)}

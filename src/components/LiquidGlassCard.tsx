@@ -62,7 +62,7 @@ export function LiquidGlassCard({
           aria-hidden="true"
           style={{ left: rp.x, top: rp.y }}
           className={`pointer-events-none absolute h-24 w-24 rounded-full border anim-ripple-ring ${
-            inverted ? 'border-[#0A0A0A]/25' : 'border-white/40'
+            inverted ? 'border-[#0E5CAD]/35' : 'border-[#7DD3FC]/55'
           }`}
         />
       ))}

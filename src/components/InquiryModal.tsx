@@ -49,7 +49,7 @@ export function InquiryModal({ open, initialMessage = '', onClose }: InquiryModa
     setErrors(validation);
     if (Object.keys(validation).length > 0) return;
 
-    const link = buildMailtoLink(PORTFOLIO_CONTENT.identity.email, {
+    const link = buildMailtoLink(PORTFOLIO_CONTENT.identity.email.toLowerCase(), {
       name,
       email,
       company,
@@ -72,22 +72,22 @@ export function InquiryModal({ open, initialMessage = '', onClose }: InquiryModa
       role="dialog"
       aria-modal="true"
       aria-labelledby="inquiry-modal-title"
-      className="fixed inset-0 z-[85] flex items-center justify-center bg-black/72 p-4 backdrop-blur-xl sm:p-6"
+      className="fixed inset-0 z-[85] flex items-center justify-center bg-[#04152D]/78 p-4 backdrop-blur-xl sm:p-6"
       onClick={(e) => {
         if (e.target === e.currentTarget) resetAndClose();
       }}
     >
       <div className="liquid-glass-strong relative w-full max-w-[540px] rounded-[32px] p-6 sm:p-9">
-        <div className="flex items-start justify-between gap-4 border-b border-white/12 pb-5">
+        <div className="flex items-start justify-between gap-4 border-b border-sky-200/15 pb-5">
           <div>
-            <p className="text-[11px] font-semibold tracking-[0.06em] uppercase text-white/55">
+            <p className="text-[11px] font-semibold tracking-[0.06em] uppercase text-[#7DD3FC]">
               Project Brief
             </p>
             <h2
               id="inquiry-modal-title"
               className="mt-1 font-display text-2xl font-black tracking-[-0.03em] text-white"
             >
-              Let&apos;s Talk
+              Let&apos;s Talk {PORTFOLIO_CONTENT.contact.emoji}
             </h2>
           </div>
           <button
@@ -95,7 +95,7 @@ export function InquiryModal({ open, initialMessage = '', onClose }: InquiryModa
             onClick={resetAndClose}
             aria-label="Close inquiry form"
             data-cursor="CLOSE"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white hover:text-[#050506]"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/12 text-white transition-colors hover:bg-white hover:text-[#04152D]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>

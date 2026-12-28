@@ -39,10 +39,11 @@ export default function App() {
     }
 
     const lenis = new Lenis({
-      duration: 1.05,
+      duration: 0.72,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
-      touchMultiplier: 1.35,
+      wheelMultiplier: 1.05,
+      touchMultiplier: 1.4,
     });
     lenisRef.current = lenis;
 
@@ -121,22 +122,19 @@ export default function App() {
   );
 
   return (
-    <div className="relative min-h-screen bg-[#050506] text-[#F4F4F2]">
+    <div className="relative min-h-screen text-[#F4F9FD]">
       <a
         href="#work"
         onClick={(e) => {
           e.preventDefault();
           handleNavigate('#work');
         }}
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[90] focus:rounded-full focus:bg-white focus:px-5 focus:py-2 focus:text-sm focus:font-bold focus:text-[#050506]"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[90] focus:rounded-full focus:bg-white focus:px-5 focus:py-2 focus:text-sm focus:font-bold focus:text-[#04152D]"
       >
         Skip to selected work
       </a>
 
-      {/* Subtle analog film grain */}
-      <div aria-hidden="true" className="film-grain" />
-
-      {/* Interactive liquid-water ripples, drifting caustics & mercury splash droplets */}
+      {/* Refreshing ocean-blue water caustics & click ripples */}
       <LiquidWaterCanvas active={waterActive && !reducedMotion} />
 
       {/* Desktop-only custom cursor */}

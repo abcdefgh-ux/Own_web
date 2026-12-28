@@ -91,8 +91,8 @@ export function CustomCursor({ reducedMotion }: CustomCursorProps) {
 
   if (!enabled) return null;
 
-  const fill = inverted ? '#050506' : '#FFFFFF';
-  const stroke = inverted ? '#FFFFFF' : '#050506';
+  const fill = inverted ? '#04152D' : '#F4F9FD';
+  const stroke = inverted ? '#F4F9FD' : '#04152D';
   const scale = pressed ? 0.86 : interactive ? 1.12 : 1;
 
   return (

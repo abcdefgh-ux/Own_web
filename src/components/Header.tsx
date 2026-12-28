@@ -10,8 +10,9 @@ interface HeaderProps {
 }
 
 const FOCUSED_LINKS = [
-  { label: 'Work', href: '#work', id: 'work' },
+  { label: 'Core', href: '#work', id: 'work' },
   { label: 'About', href: '#about', id: 'about' },
+  { label: 'Projects', href: '#services', id: 'services' },
   { label: 'Contact', href: '#contact', id: 'contact' },
 ];
 
@@ -122,10 +123,10 @@ export function Header({ heroScrollProgress, onNavigate, onOpenInquiry }: Header
                     handleNavClick(item.href);
                   }}
                   data-cursor=""
-                  className={`relative rounded-full px-4 py-1.5 text-[13px] font-semibold transition-all duration-300 whitespace-nowrap shrink-0 ${
+                  className={`relative rounded-full px-4 py-1.5 text-[13px] font-semibold transition-colors duration-200 whitespace-nowrap shrink-0 ${
                     isActive
-                      ? 'bg-white/18 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]'
-                      : 'text-[#C8C8CC] hover:text-white'
+                      ? 'bg-sky-300/22 text-white shadow-[inset_0_1px_0_rgba(224,242,254,0.45)]'
+                      : 'text-[#BAE6FD]/80 hover:text-white'
                   }`}
                 >
                   {item.label}
@@ -166,7 +167,7 @@ export function Header({ heroScrollProgress, onNavigate, onOpenInquiry }: Header
           role="dialog"
           aria-modal="true"
           aria-label="Navigation menu"
-          className="fixed inset-0 z-40 flex flex-col justify-between bg-[#050506]/82 px-6 pt-28 pb-10 backdrop-blur-3xl md:hidden"
+          className="fixed inset-0 z-40 flex flex-col justify-between bg-[#04152D]/92 px-6 pt-28 pb-10 backdrop-blur-2xl md:hidden"
         >
           <nav className="flex flex-col gap-3" aria-label="Mobile navigation">
             {FOCUSED_LINKS.map((item, idx) => (

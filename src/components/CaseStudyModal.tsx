@@ -54,15 +54,15 @@ export function CaseStudyModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="case-study-modal-title"
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-black/72 p-3 backdrop-blur-xl sm:p-6"
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-[#04152D]/78 p-3 backdrop-blur-xl sm:p-6"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div className="liquid-glass-strong relative flex max-h-[92vh] w-full max-w-[960px] flex-col overflow-y-auto rounded-[32px] p-6 sm:p-9">
         {/* Top bar */}
-        <div className="flex items-center justify-between gap-4 border-b border-white/12 pb-5">
-          <span className="liquid-glass-pill inline-flex items-center rounded-full px-3.5 py-1 text-[11px] font-semibold tabular-nums text-white/80">
+        <div className="flex items-center justify-between gap-4 border-b border-sky-200/15 pb-5">
+          <span className="liquid-glass-pill inline-flex items-center rounded-full px-3.5 py-1 text-[11px] font-semibold tabular-nums text-[#E0F2FE]">
             {project.index} · {project.client} · {project.year}
           </span>
           <button
@@ -70,8 +70,8 @@ export function CaseStudyModal({
             type="button"
             onClick={onClose}
             data-cursor="CLOSE"
-            aria-label="Close case study"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white hover:text-[#050506]"
+            aria-label="Close details"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/12 text-white transition-colors hover:bg-white hover:text-[#04152D]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -92,12 +92,12 @@ export function CaseStudyModal({
           </div>
 
           <div className="lg:col-span-5">
-            <div className="aspect-[4/3] w-full overflow-hidden rounded-[22px] bg-[#0B0B0D]">
+            <div className="aspect-[4/3] w-full overflow-hidden rounded-[22px] bg-[#04152D]">
               <img
                 src={project.image}
                 alt={project.imageAlt}
                 referrerPolicy="no-referrer"
-                className="h-full w-full object-cover grayscale contrast-[1.1]"
+                className="h-full w-full object-cover"
               />
             </div>
           </div>
